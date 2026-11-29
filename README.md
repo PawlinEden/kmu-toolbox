@@ -2,7 +2,9 @@
 
 Teil der Netzwerk Toolbox für KMU Meetings (Projektmodul III, Netzwerk Großbeerenstraße). Die Startseite `index.html` bietet zwei Werkzeuge:
 
-- **Agendafindung** (`agenda.html`): die Agenda Wolke Version 2, unverändert. Beschreibung unten.
+- **Agendafindung** (`agenda.html`): die Agenda Wolke Version 2 mit den Erweiterungen vom 29.11.2026. Beschreibung unten.
+
+In beiden Werkzeugen führt „⌂ Start“ in der Steuerleiste der Moderation zurück zur Startseite.
 - **Begriffssammlung** (`begriffe.html`): eine Live Wortwolke für Begriffe, die im Meeting genannt werden.
 
 Ältere Links und QR Codes, die noch auf `index.html?r=…` oder `index.html?m=…` zeigen, werden automatisch zur Agendafindung weitergeleitet.
@@ -13,6 +15,7 @@ Teil der Netzwerk Toolbox für KMU Meetings (Projektmodul III, Netzwerk Großbee
 - Optional können alle per QR Code oder Code mitmachen und selbst Begriffe senden. Die Anzahl pro Person ist in den Einstellungen wählbar (Standard 3, 0 bedeutet unbegrenzt). QR Code und Timer lassen sich in den Einstellungen ausblenden.
 - Je öfter ein Begriff genannt wird, desto größer erscheint er. Ähnliche Schreibweisen werden nach denselben Regeln wie in der Agendafindung gebündelt.
 - Die Wolke ist sofort sichtbar. Mit „Wolke verbergen“ wird sie am Beamer und auf den Handys ausgeblendet, gesammelt wird weiter.
+- Zusammenführen: Die Moderation zieht am Beamer einen Begriff auf einen anderen, oder wählt im Begriffsdialog „Zusammenführen mit …“. „Cluster trennen“ hebt das wieder auf.
 - Klick auf einen Begriff: Häufigkeit mit +1 und −1 korrigieren, Cluster trennen oder Begriff ausblenden. Ausgeblendete Begriffe lassen sich in den Einstellungen zurückholen.
 - „Als Text kopieren“ liefert die Liste mit Häufigkeiten.
 - Eigener Nachrichtenkanal, getrennt von der Agendafindung. Testmodus ebenfalls mit `?local=1`.
@@ -27,10 +30,10 @@ Eine kostenlose Web-App zur gemeinsamen Erstellung einer Meeting-Agenda. Das urs
 
 ### Ablauf
 
-1. **Runde 1 – Eigene Begriffe:** QR-Code scannen und genau drei eigene Begriffe eingeben. Optional eine Notiz (maximal 500 Zeichen) je Begriff ergänzen. Auf dem Beamer erscheint nur der Fortschritt, nicht der Inhalt. Die eigenen Eingaben sind auf dem jeweiligen Handy sichtbar. Wenn alle Teilnehmenden fertig sind, öffnet die Moderation die zweite Runde. Eine vorzeitige Freigabe erfordert eine Bestätigung; später hinzukommende oder noch nicht fertige Teilnehmende müssen ihre drei eigenen Begriffe zuerst einreichen, bevor sie die gemeinsame Liste auf dem Handy sehen.
-2. **Runde 2 – Gemeinsame Wortwolke:** Die Begriffe werden am Beamer und als Liste auf dem Handy sichtbar. Die Moderation kann die Anzahl zusätzlicher Begriffe pro Person einstellen (Standard: drei weitere). Ähnliche Schreibweisen werden automatisch anhand normalisierter Schreibweisen und einer konservativen Editierdistanz zusammengefasst. Die häufigste Schreibweise (bei Gleichstand die zuerst eingereichte) wird angezeigt. Häufigkeit, ursprüngliche Varianten und Notizen bleiben erhalten. Die grüne Schrift ist dunkler und besser lesbar.
+1. **Runde 1 – Eigene Begriffe:** QR-Code scannen und einen eigenen Begriff eingeben. Optional eine Notiz (maximal 500 Zeichen) ergänzen. Auf dem Beamer erscheint nur der Fortschritt, nicht der Inhalt. Die eigenen Eingaben sind auf dem jeweiligen Handy sichtbar. Wenn alle Teilnehmenden fertig sind, öffnet die Moderation die zweite Runde. Eine vorzeitige Freigabe erfordert eine Bestätigung; später hinzukommende oder noch nicht fertige Teilnehmende müssen ihren eigenen Begriff zuerst einreichen, bevor sie die gemeinsame Liste auf dem Handy sehen.
+2. **Runde 2 – Gemeinsame Wortwolke:** Die Begriffe werden am Beamer und als Liste auf dem Handy sichtbar. Die Moderation kann die Anzahl zusätzlicher Begriffe pro Person einstellen (Standard: drei weitere). Ähnliche Begriffe werden automatisch zusammengefasst: ähnliche Schreibweisen, Einzahl und Mehrzahl, andere Wortreihenfolge, zusammengesetzte Wörter (zum Beispiel Budget und Budgetplanung) und eine kleine Liste von Begriffen mit gleicher Bedeutung (zum Beispiel Homeoffice und mobiles Arbeiten). Die Moderation kann zusätzlich einen Begriff auf einen anderen ziehen oder im Begriffsdialog „Zusammenführen mit …“ wählen; „Cluster trennen“ hebt beides auf. Die häufigste Schreibweise (bei Gleichstand die zuerst eingereichte) wird angezeigt. Häufigkeit, ursprüngliche Varianten und Notizen bleiben erhalten. Die grüne Schrift ist dunkler und besser lesbar.
 3. **Themen wählen:** Die Moderation wählt Themen für das Ranking aus und kann eigene Themen ergänzen. Offene Themen aus früheren Meetings erscheinen im Themenspeicher und sind erneut auswählbar. Durch Klick auf ein Wort in der Wolke öffnet sich ein Dialog mit den Notizen und Varianten; ein fälschlich gebildetes Cluster kann getrennt werden. Absichtlich ausgeblendete aktuelle Begriffe werden nicht neu archiviert.
-4. **Ranking:** Alle bringen die ausgewählten Themen auf dem Handy in ihre Reihenfolge. Notizen und Varianten lassen sich unter den Themen aufklappen.
+4. **Ranking:** Alle bringen die ausgewählten Themen auf dem Handy in ihre Reihenfolge, entweder mit dem Finger am Griff ⠿ ziehen oder mit den Pfeilen. Notizen und Varianten lassen sich unter den Themen aufklappen.
 5. **Agenda:** Alle oder nur die wichtigsten N Themen übernehmen. Die übrigen Themen werden automatisch einschließlich Notizen im Themenspeicher abgelegt. Bei einer späteren Übernahme in eine Agenda verschwinden sie aus dem offenen Speicher. Agenda und zurückgestellte Themen können als Text kopiert werden.
 
 ### Timer

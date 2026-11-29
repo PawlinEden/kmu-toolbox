@@ -88,7 +88,10 @@ html,body{overflow-x:clip}
 .w.c0{color:var(--orange)} .w.c1{color:var(--rosa)} .w.c2{color:var(--blau)} .w.c3{color:var(--lila)} .w.c4{color:var(--orange-hell)} .w.c5{color:var(--rosa-hell)} .w.c6{color:var(--gruen-text)}
 .w.new{animation:pop .7s ease-out}
 @keyframes pop{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.12)}100%{transform:scale(1)}}
-.host-mod .w{cursor:pointer}
+.host-mod .w{cursor:grab;touch-action:none}
+.w.dragging{cursor:grabbing;transition:none;z-index:5;opacity:.85;text-shadow:0 4px 14px #2b211c40}
+.w.drop-target{outline:3px dashed var(--orange);outline-offset:6px;border-radius:6px}
+.merge-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.merge-row select{flex:1;min-width:0;width:auto;min-height:40px;padding:6px 10px}
 .host-mod .w:hover{text-decoration:underline;text-decoration-thickness:3px}
 .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;color:var(--ink-2)}
 .empty b{font-family:var(--head);font-size:clamp(1.4rem,2.6vw,2.4rem);color:var(--ink)}
@@ -329,6 +332,7 @@ body.clean .h-bar:hover{opacity:1}
     <span class="status" id="hStatus"><i></i><span>verbinde…</span></span>
     <button class="btn ghost small" id="btnVisible" type="button">Wolke verbergen</button>
     <button class="btn ghost small" id="btnCopy" type="button">Als Text kopieren</button>
+    <a class="btn ghost small" href="index.html" title="Zurück zur Startseite der KMU-Meeting-Tools" aria-label="Startseite">⌂ Start</a>
     <button class="btn ghost small" id="btnSettings" type="button">Einstellungen</button>
     <button class="btn ghost small" id="btnFull" type="button">Vollbild</button>
   </footer>
@@ -365,6 +369,8 @@ body.clean .h-bar:hover{opacity:1}
     <h3 id="dwTitle">Begriff</h3>
     <div class="count-row"><button class="btn ghost small" type="button" id="dwMinus" aria-label="Einmal weniger">−1</button><span class="bigstat" id="dwCount">1×</span><button class="btn ghost small" type="button" id="dwPlus" aria-label="Einmal mehr">+1</button></div>
     <p id="dwText" class="muted" style="margin:0"></p>
+    <div class="merge-row" id="dwMergeRow"><select class="field" id="dwMergeSel" aria-label="Zusammenführen mit"></select><button class="btn ghost small" type="button" id="dwMerge">Zusammenführen</button></div>
+    <p class="muted" style="margin:0;font-size:.85rem">Tipp: Einen Begriff in der Wolke auf einen anderen ziehen, um beide zusammenzuführen.</p>
     <div class="row">
       <button class="btn ghost" type="button" id="dwCancel">Schließen</button>
       <button class="btn ghost" type="button" id="dwSplit" hidden>Cluster trennen</button>
@@ -518,11 +524,11 @@ function showStart(){
 /* ================== Beamer ================== */
 function newState(code){
   return {v:1,code,round:rid(6),broker:0,question:"Welche Begriffe fallen euch ein?",visible:true,perPerson:3,showQr:true,showTimer:true,
-    words:{},hidden:{},separate:{},used:{},people:{},receipts:{},timer:newTimer()};
+    words:{},hidden:{},separate:{},merged:{},used:{},people:{},receipts:{},timer:newTimer()};
 }
 function hydrateState(S,code){
   if(!S||S.code!==code||S.v!==1)return newState(code);
-  for(const k of ["words","hidden","separate","used","people","receipts"])S[k]=dict(S[k]);
+  for(const k of ["words","hidden","separate","merged","used","people","receipts"])S[k]=dict(S[k]);
   for(const w of Object.values(S.words))w.labels=dict(w.labels||{[w.label]:w.n});
   S.timer=S.timer||newTimer();
   return S;
@@ -539,6 +545,21 @@ function clusterWords(S){
     if(!match){match={key,keys:[],n:0,counts:dict()};groups.push(match);}
     match.keys.push(key);match.n+=w.n;
     for(const [label,n] of Object.entries(w.labels))match.counts[label]=(match.counts[label]||0)+n;
+  }
+  // Von der Moderation zusammengeführt: ganze Gruppen verbinden.
+  const merged=S.merged||{};
+  if(Object.keys(merged).length){
+    const root=k=>{const seen=new Set();while(merged[k]&&!seen.has(k)){seen.add(k);k=merged[k];}return k;};
+    const groupOf=new Map();for(const g of groups)for(const k of g.keys)groupOf.set(k,g);
+    for(const g of groups){
+      let r=null;for(const k of g.keys){const t=root(k);if(t!==k&&groupOf.has(t)){r=groupOf.get(t);break;}}
+      if(r&&r!==g&&!r.dead){
+        let tg=r;while(tg.into)tg=tg.into;if(tg===g)continue;
+        tg.keys.push(...g.keys);tg.n+=g.n;for(const [l,n] of Object.entries(g.counts))tg.counts[l]=(tg.counts[l]||0)+n;
+        g.into=tg;g.dead=true;for(const k of g.keys)groupOf.set(k,tg);
+      }
+    }
+    for(let i=groups.length-1;i>=0;i--)if(groups[i].dead)groups.splice(i,1);
   }
   return groups.map(g=>{
     const variants=Object.entries(g.counts).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
@@ -603,9 +624,9 @@ function startHost(code){
     words.forEach((w,i)=>{
       const p=placed[i];if(!p)return;keep.add(w.key);
       let n=nodes.get(w.key);
-      if(!n){n=el("span",{class:"w",role:"button",tabindex:"0",onclick:()=>openWord(w.key),onkeydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openWord(w.key);}}});nodes.set(w.key,n);cloudEl.append(n);n.style.left=(p.x+p.w/2)+"px";n.style.top=(p.y+p.h/2)+"px";n.style.fontSize="1px";n.classList.add("new");requestAnimationFrame(()=>setPos(n,p));}
+      if(!n){n=el("span",{class:"w",role:"button",tabindex:"0",onclick:()=>openWord(w.key),onkeydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openWord(w.key);}}});n.dataset.key=w.key;n.addEventListener("pointerdown",ev=>dragWord(ev,n));nodes.set(w.key,n);cloudEl.append(n);n.style.left=(p.x+p.w/2)+"px";n.style.top=(p.y+p.h/2)+"px";n.style.fontSize="1px";n.classList.add("new");requestAnimationFrame(()=>setPos(n,p));}
       else{if(w.keys.some(k=>fresh.has(k))){n.classList.remove("new");void n.offsetWidth;n.classList.add("new");}setPos(n,p);}
-      n.onclick=()=>openWord(w.key);
+      n.onclick=()=>{if(n.dataset.dragged){delete n.dataset.dragged;return;}openWord(w.key);};
       n.textContent=w.label;n.title=`${w.n}× genannt${w.variants.length>1?" · "+w.variants.length+" Schreibweisen":""}`;n.setAttribute("aria-label",w.label+", "+n.title);
       n.classList.remove("c0","c1","c2","c3","c4","c5","c6");n.classList.add("c"+(i<2?i:hash(w.key)%7));
     });
@@ -643,7 +664,40 @@ function startHost(code){
     $("dwTitle").textContent=w.label;$("dwCount").textContent=w.n+"×";
     $("dwText").textContent=w.variants.length>1?"Gebündelt: "+w.variants.join(" · "):"Mit +1 und −1 korrigierst du, wie oft der Begriff genannt wurde.";
     $("dwSplit").hidden=w.keys.length<2;
+    const others=visibleWords().filter(x=>x.key!==w.key);
+    const sel=$("dwMergeSel"),cur=sel.value;
+    sel.replaceChildren(el("option",{value:"",text:"Zusammenführen mit …"}),...others.map(x=>el("option",{value:x.key,text:`${x.label} (${x.n}×)`})));
+    if(others.some(x=>x.key===cur))sel.value=cur;
+    $("dwMergeRow").hidden=!others.length;
   }
+  function mergeWords(srcKey,dstKey){
+    const all=visibleWords(),src=all.find(x=>x.keys.includes(srcKey)),dst=all.find(x=>x.keys.includes(dstKey));
+    if(!src||!dst||src===dst)return;
+    for(const k of src.keys){S.merged[k]=dst.key;delete S.separate[k];}
+    changed();toast(`„${src.label}“ mit „${dst.label}“ zusammengeführt`);
+  }
+  function dragWord(ev,n){
+    if(ev.button>0)return;
+    const sx=ev.clientX,sy=ev.clientY,left0=parseFloat(n.style.left)||0,top0=parseFloat(n.style.top)||0;let moving=false,target=null;
+    const under=e=>{n.style.pointerEvents="none";const t=document.elementFromPoint(e.clientX,e.clientY);n.style.pointerEvents="";const w=t&&t.closest?t.closest(".w"):null;return w&&w!==n&&cloudEl.contains(w)?w:null;};
+    const mv=e=>{
+      const dx=e.clientX-sx,dy=e.clientY-sy;
+      if(!moving&&Math.hypot(dx,dy)<8)return;
+      if(!moving){moving=true;n.classList.add("dragging");}
+      e.preventDefault();n.style.left=(left0+dx)+"px";n.style.top=(top0+dy)+"px";
+      const t=under(e);if(t!==target){target?.classList.remove("drop-target");target=t;target?.classList.add("drop-target");}
+    };
+    const up=e=>{
+      window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",up);
+      if(!moving)return;
+      n.dataset.dragged="1";setTimeout(()=>delete n.dataset.dragged,400);
+      n.classList.remove("dragging");target?.classList.remove("drop-target");
+      if(target&&e.type==="pointerup")mergeWords(n.dataset.key,target.dataset.key);
+      layoutCloud();
+    };
+    window.addEventListener("pointermove",mv,{passive:false});window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
+  }
+  $("dwMerge").onclick=()=>{const t=$("dwMergeSel").value;const w=activeCluster();if(!w||!t)return;$("dlgWord").hidden=true;activeKey=null;mergeWords(w.key,t);};
   $("dwPlus").onclick=()=>{const w=activeCluster();if(!w)return;const k=w.keys.reduce((a,b)=>S.words[b].n>S.words[a].n?b:a);const word=S.words[k];word.n++;word.labels[word.label]=(word.labels[word.label]||0)+1;fresh.add(k);changed();renderWordDialog();};
   $("dwMinus").onclick=()=>{
     const w=activeCluster();if(!w)return;const k=w.keys.reduce((a,b)=>S.words[b].n>S.words[a].n?b:a);const word=S.words[k];
@@ -654,7 +708,7 @@ function startHost(code){
   };
   $("dwCancel").onclick=()=>{$("dlgWord").hidden=true;activeKey=null;};
   $("dwHide").onclick=()=>{const w=activeCluster();if(w)for(const k of w.keys)S.hidden[k]=1;$("dlgWord").hidden=true;activeKey=null;changed();};
-  $("dwSplit").onclick=()=>{const w=activeCluster();if(w)for(const k of w.keys)S.separate[k]=1;$("dlgWord").hidden=true;activeKey=null;changed();toast("Schreibweisen getrennt");};
+  $("dwSplit").onclick=()=>{const w=activeCluster();if(w){const ks=new Set(w.keys);for(const k of ks){S.separate[k]=1;delete S.merged[k];}for(const [k,t] of Object.entries(S.merged))if(ks.has(t))delete S.merged[k];}$("dlgWord").hidden=true;activeKey=null;changed();toast("Schreibweisen getrennt");};
   /* ---- Steuerleiste ---- */
   const toggleVisible=()=>{S.visible=!S.visible;changed();toast(S.visible?"Wortwolke sichtbar":"Wortwolke verborgen");};
   $("btnVisible").onclick=toggleVisible;$("btnShowCloud").onclick=toggleVisible;

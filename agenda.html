@@ -88,7 +88,10 @@ html,body{overflow-x:clip}
 .w.c0{color:var(--orange)} .w.c1{color:var(--rosa)} .w.c2{color:var(--blau)} .w.c3{color:var(--lila)} .w.c4{color:var(--orange-hell)} .w.c5{color:var(--rosa-hell)} .w.c6{color:var(--gruen-text)}
 .w.new{animation:pop .7s ease-out}
 @keyframes pop{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.12)}100%{transform:scale(1)}}
-.host-mod .w{cursor:pointer}
+.host-mod .w{cursor:grab;touch-action:none}
+.w.dragging{cursor:grabbing;transition:none;z-index:5;opacity:.85;text-shadow:0 4px 14px #2b211c40}
+.w.drop-target{outline:3px dashed var(--orange);outline-offset:6px;border-radius:6px}
+.merge-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.merge-row select{flex:1;min-width:0;width:auto;min-height:40px;padding:6px 10px}
 .host-mod .w:hover{text-decoration:underline;text-decoration-thickness:3px}
 .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;color:var(--ink-2)}
 .empty b{font-family:var(--head);font-size:clamp(1.4rem,2.6vw,2.4rem);color:var(--ink)}
@@ -157,6 +160,10 @@ body.clean .h-bar:hover{opacity:1}
 .rlist .lbl{font-weight:600;min-width:0;overflow-wrap:anywhere}
 .mv{width:44px;height:44px;border:0;border-radius:4px;background:var(--white);font-size:1.1rem;cursor:pointer}
 .mv:disabled{opacity:.3}
+.rlist > li.has-grip{grid-template-columns:auto auto 1fr auto auto}
+.grip{width:36px;height:44px;border:0;border-radius:4px;background:transparent;color:var(--ink-2);font-size:1.3rem;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;padding:0}
+.rlist > li.dragging{box-shadow:0 6px 18px #2b211c33;background:var(--white);position:relative;z-index:2;transition:none}
+.rlist.drag-on{user-select:none;-webkit-user-select:none}
 .wait{text-align:center;padding:40px 0;color:var(--ink-2)}
 .wait b{display:block;font-family:var(--head);font-size:1.5rem;color:var(--ink);margin-bottom:6px}
 .ok{background:#E3F0E6;color:#1F5E33;border-radius:4px;padding:.6em .9em;font-weight:600}
@@ -245,7 +252,8 @@ body.clean .h-bar:hover{opacity:1}
 <section id="start" hidden>
   <div><div class="bars hero"><span class="bar">Agenda Wolke</span><span class="bar rosa">Netzwerk Toolbox für KMU Meetings</span></div></div>
   <div class="wrap">
-    <p class="intro">Alle sammeln zunächst unabhängig voneinander drei Begriffe. In der zweiten Runde entsteht daraus eine gemeinsame Wortwolke. Danach priorisieren alle die Themen für die Agenda. Offene Themen bleiben für das nächste Meeting erhalten.</p>
+    <p style="margin:0 0 12px"><a class="btn ghost small" href="index.html">← Zurück zur Startseite</a></p>
+    <p class="intro">Alle nennen zunächst unabhängig voneinander einen Begriff. In der zweiten Runde entsteht daraus eine gemeinsame Wortwolke. Danach priorisieren alle die Themen für die Agenda. Offene Themen bleiben für das nächste Meeting erhalten.</p>
     <div class="choices">
       <div class="choice">
         <h2>Runde moderieren</h2>
@@ -298,10 +306,10 @@ body.clean .h-bar:hover{opacity:1}
     <div class="stage">
       <div class="solo-stage" id="hSolo" hidden>
         <span class="label">Runde 1 von 2 · Unabhängig sammeln</span>
-        <h2>Jede Person schreibt drei eigene Begriffe.</h2>
+        <h2>Jede Person schreibt einen eigenen Begriff.</h2>
         <p class="muted">Die Begriffe und Notizen bleiben bis zur Freigabe verborgen, damit sich niemand an den Antworten der anderen orientiert.</p>
         <div class="bigstat"><span id="hReady">0 / 0</span></div>
-        <p class="muted">Teilnehmende haben ihre drei Begriffe eingereicht.</p>
+        <p class="muted">Teilnehmende haben ihren Begriff eingereicht.</p>
         <div class="solo-progress" aria-hidden="true"><div id="hReadyFill"></div></div>
         <button class="btn" type="button" id="btnReveal">Runde 2 öffnen · Wortwolke zeigen</button>
         <p class="muted" id="hReadyHint" style="font-size:.85rem"></p>
@@ -351,6 +359,7 @@ body.clean .h-bar:hover{opacity:1}
     </nav>
     <span class="sp"></span>
     <span class="status" id="hStatus"><i></i><span>verbinde…</span></span>
+    <a class="btn ghost small" href="index.html" title="Zurück zur Startseite der KMU-Meeting-Tools" aria-label="Startseite">⌂ Start</a>
     <button class="btn ghost small" id="btnSettings" type="button">Einstellungen</button>
     <button class="btn ghost small" id="btnFull" type="button">Vollbild</button>
   </footer>
@@ -371,7 +380,7 @@ body.clean .h-bar:hover{opacity:1}
   <form class="box" id="settingsForm">
     <h3>Einstellungen</h3>
     <label><span class="label">Frage für die Wortwolke</span><input class="field" id="setQuestion" maxlength="90"></label>
-    <label><span class="label">Zusätzliche Begriffe pro Person in Runde 2</span><input class="field" id="setMax" type="number" min="0" max="20"><span class="muted" style="font-size:.85rem">In Runde 1 werden immer genau drei eigene Begriffe gesammelt.</span></label>
+    <label><span class="label">Zusätzliche Begriffe pro Person in Runde 2</span><input class="field" id="setMax" type="number" min="0" max="20"><span class="muted" style="font-size:.85rem">In Runde 1 schreibt jede Person genau einen eigenen Begriff.</span></label>
     <label class="toggle"><input type="checkbox" id="setClean"> Steuerleiste ausblenden, bis die Maus darüber ist</label>
     <div class="row">
       <button class="btn ghost" type="button" id="btnReset">Neue Runde mit neuem Code</button>
@@ -385,6 +394,8 @@ body.clean .h-bar:hover{opacity:1}
     <h3 id="dwTitle">Begriff</h3>
     <p id="dwText" style="margin:0"></p>
     <div id="dwDetails"></div>
+    <div class="merge-row" id="dwMergeRow"><select class="field" id="dwMergeSel" aria-label="Zusammenführen mit"></select><button class="btn ghost small" type="button" id="dwMerge">Zusammenführen</button></div>
+    <p class="muted" style="margin:0;font-size:.85rem">Tipp: Einen Begriff in der Wolke auf einen anderen ziehen, um beide zusammenzuführen.</p>
     <div class="row">
       <button class="btn ghost" type="button" id="dwCancel">Abbrechen</button>
       <button class="btn ghost" type="button" id="dwSplit" hidden>Cluster trennen</button>
@@ -421,7 +432,7 @@ body.clean .h-bar:hover{opacity:1}
 "use strict";
 /* ================== Grundlagen ================== */
 const APP = "kmu-toolbox/agenda-wolke/v2";
-const SOLO_WORDS = 3;
+const SOLO_WORDS = 1;
 const BACKLOG_KEY = "aw:backlog:v2";
 const DEFAULT_TIMER = 300;
 const BROKERS = [
@@ -460,6 +471,46 @@ function spellingDistance(a,b){
   if(!limit || Math.abs(a.length-b.length)>limit || a[0]!==b[0])return Infinity;
   const d=editDistance(a,b); return d<=limit&&d/max<=.22?d:Infinity;
 }
+// Stärkeres Clustern: Wortstämme, Wortreihenfolge, zusammengesetzte Wörter und eine kleine Synonymliste.
+const SYNONYMS=[
+  ["homeoffice","remote","mobilesarbeiten","mobilarbeit","telearbeit","heimarbeit"],
+  ["urlaub","ferien","urlaubsplanung","urlaubsplan"],
+  ["gehalt","lohn","verguetung","bezahlung","gehaelter","loehne"],
+  ["weihnachtsfeier","firmenfeier","betriebsfeier","teamfeier","sommerfest","teamevent","firmenevent"],
+  ["kommunikation","austausch","informationsfluss","infofluss"],
+  ["weiterbildung","fortbildung","schulung","schulungen","qualifizierung"],
+  ["arbeitszeit","arbeitszeiten","dienstplan","schichtplan","schichten"],
+  ["gesundheit","gesundheitsschutz","arbeitsschutz","ergonomie"],
+  ["digitalisierung","digitales","software","it"],
+  ["nachhaltigkeit","umwelt","klimaschutz","oekologie"],
+  ["mitbestimmung","beteiligung","partizipation","demokratie"],
+  ["kantine","mittagessen","essen","verpflegung"],
+  ["parken","parkplatz","parkplaetze"],
+  ["fachkraefte","personal","personalmangel","fachkraeftemangel","recruiting","personalsuche"]
+];
+const SYN=new Map();
+const STOP=new Set(["der","die","das","und","oder","fuer","mit","von","im","in","am","an","zu","zur","zum","den","dem","des","ein","eine","einer","mehr","weniger","bessere","besser","neue","neues","neuer"]);
+function stripSuffix(w){for(const suf of ["ungen","innen","ung","en","er","es","in","e","n","s"])if(w.endsWith(suf)&&w.length-suf.length>=5)return w.slice(0,-suf.length);return w;}
+SYNONYMS.forEach((g,i)=>g.forEach(w=>{SYN.set(w,"syn"+i);SYN.set(stripSuffix(w),"syn"+i);}));
+function stemWord(w){
+  if(SYN.has(w))return SYN.get(w);
+  w=stripSuffix(w);
+  return SYN.get(w)||w;
+}
+function stems(s){const t=norm(s).split(" ").map(x=>folded(x)).filter(x=>x&&!STOP.has(x));const all=folded(s);if(SYN.has(all))return [SYN.get(all)];return uniq(t.map(stemWord));}
+function meaningDistance(a,b){
+  const A=stems(a),B=stems(b);if(!A.length||!B.length)return Infinity;
+  if(A.length===B.length&&A.every(x=>B.includes(x)))return 0.5;
+  const [S1,L1]=A.length<=B.length?[A,B]:[B,A];
+  if(S1.every(x=>L1.includes(x))&&S1.some(x=>x.length>=5||x.startsWith("syn")))return 2.5;
+  if(A.length===1&&B.length===1){
+    const [x,y]=A[0].length<=B[0].length?[A[0],B[0]]:[B[0],A[0]];
+    if(x.length>=5&&!x.startsWith("syn")&&(y.startsWith(x)||y.endsWith(x)))return 2.5;
+    if(x.length>=5&&y.length>=5&&editDistance(x,y)<=(Math.min(x.length,y.length)>=8?2:1))return 2;
+  }
+  return Infinity;
+}
+function clusterDistance(a,b){return Math.min(spellingDistance(a,b),meaningDistance(a,b));}
 function similar(a,b){return Number.isFinite(spellingDistance(a,b));}
 function getBacklog(){const b=store.get(BACKLOG_KEY);return Array.isArray(b)?b.filter(x=>x&&typeof x.id==="string"&&typeof x.label==="string"):[];}
 function newTimer(){return {duration:DEFAULT_TIMER,remaining:DEFAULT_TIMER,endsAt:null};}
@@ -560,7 +611,7 @@ function hostUrl(code){ const u = new URL(location.href); u.search = ""; u.searc
 /* ================== Beamer ================== */
 function newState(code){
   return {v:2,code,round:rid(6),broker:0,phase:"solo",revealed:false,question:"Was sollen wir heute besprechen?",
-    extraWords:3,words:{},hidden:{},separate:{},used:{},people:{},receipts:{},seen:[],
+    extraWords:3,words:{},hidden:{},separate:{},merged:{},used:{},people:{},receipts:{},seen:[],
     topics:[],custom:[],picked:{},ranks:{},agendaLimit:null,timer:newTimer(),backlogBase:getBacklog(),backlogSaved:[]};
 }
 function hydrateState(S,code){
@@ -571,7 +622,7 @@ function hydrateState(S,code){
     if(S.phase==="cloud"&&!Object.keys(S.words||{}).length){S.phase="solo";S.revealed=false;}
     for(const t of S.topics||[]){t.notes=t.notes||[];t.variants=t.variants||[t.label];}
   }
-  for(const k of ["words","hidden","separate","used","people","receipts","picked","ranks"])S[k]=dict(S[k]);
+  for(const k of ["words","hidden","separate","merged","used","people","receipts","picked","ranks"])S[k]=dict(S[k]);
   for(const w of Object.values(S.words)){w.labels=dict(w.labels||{[w.label]:w.n});w.notes=w.notes||[];}
   S.custom=S.custom||[];S.timer=S.timer||newTimer();S.backlogBase=S.backlogBase||getBacklog();S.backlogSaved=S.backlogSaved||[];
   return S;
@@ -584,12 +635,29 @@ function clusterWords(S){
     if(!S.separate[key])for(const g of groups){
       if(g.keys.some(k=>S.separate[k]))continue;
       // Do not chain approximate matches through a sequence of intermediate spellings.
-      const d=spellingDistance(g.key,key);if(d<dist){dist=d;match=g;}
+      const d=clusterDistance(g.key,key);if(d<dist){dist=d;match=g;}
     }
     if(!match){match={key,keys:[],n:0,counts:dict(),notes:[]};groups.push(match);}
     match.keys.push(key);match.n+=w.n;
     for(const [label,n] of Object.entries(w.labels))match.counts[label]=(match.counts[label]||0)+n;
     match.notes.push(...(w.notes||[]));
+  }
+  // Manually merged by the moderation: join whole groups.
+  const merged=S.merged||{};
+  if(Object.keys(merged).length){
+    const root=k=>{const seen=new Set();while(merged[k]&&!seen.has(k)){seen.add(k);k=merged[k];}return k;};
+    const byRoot=new Map(),groupOf=new Map();
+    for(const g of groups)for(const k of g.keys)groupOf.set(k,g);
+    for(const g of groups){
+      let r=null;for(const k of g.keys){const t=root(k);if(t!==k&&groupOf.has(t)){r=groupOf.get(t);break;}}
+      const target=r&&r!==g?r:null;
+      if(target&&!target.dead){
+        let tg=target;while(tg.into)tg=tg.into;if(tg===g)continue;
+        tg.keys.push(...g.keys);tg.n+=g.n;for(const [l,n] of Object.entries(g.counts))tg.counts[l]=(tg.counts[l]||0)+n;tg.notes.push(...g.notes);
+        g.into=tg;g.dead=true;for(const k of g.keys)groupOf.set(k,tg);
+      }
+    }
+    for(let i=groups.length-1;i>=0;i--)if(groups[i].dead)groups.splice(i,1);
   }
   return groups.map(g=>{
     const variants=Object.entries(g.counts).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
@@ -691,7 +759,7 @@ function startHost(code){
     words.forEach((w, i) => {
       const p = placed[i]; if (!p) return; keep.add(w.key);
       let n = nodes.get(w.key);
-      if (!n) { n = el("span", { class: "w", title: "", role:"button", tabindex:"0", onclick: () => askHide(w.key), onkeydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();askHide(w.key);}} }); nodes.set(w.key, n); cloudEl.append(n); n.style.left = (p.x + p.w/2) + "px"; n.style.top = (p.y + p.h/2) + "px"; n.style.fontSize = "1px"; n.classList.add("new"); requestAnimationFrame(() => setPos(n, p)); }
+      if (!n) { n = el("span", { class: "w", title: "", role:"button", tabindex:"0", onclick: () => { if (n.dataset.dragged) { delete n.dataset.dragged; return; } askHide(w.key); }, onkeydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();askHide(w.key);}} }); n.dataset.key = w.key; n.addEventListener("pointerdown", ev => dragWord(ev, n)); nodes.set(w.key, n); cloudEl.append(n); n.style.left = (p.x + p.w/2) + "px"; n.style.top = (p.y + p.h/2) + "px"; n.style.fontSize = "1px"; n.classList.add("new"); requestAnimationFrame(() => setPos(n, p)); }
       else { if (w.keys.some(k=>fresh.has(k))) { n.classList.remove("new"); void n.offsetWidth; n.classList.add("new"); } setPos(n, p); }
       n.textContent = w.label; n.title = `${w.n}× genannt${w.variants.length>1?" · "+w.variants.length+" Schreibweisen":""}${w.notes.length?" · "+w.notes.length+" Notizen":""} – Details öffnen`; n.setAttribute("aria-label",w.label+", "+n.title);
       n.classList.remove("c0","c1","c2","c3","c4","c5","c6"); n.classList.add("c" + (i < 2 ? i : hash(w.key) % 7));
@@ -728,11 +796,42 @@ function startHost(code){
     $("dwTitle").textContent=w.label;
     $("dwText").textContent=`${w.n}× genannt. Ausblenden entfernt den Begriff bzw. das Cluster aus der aktuellen Runde und dem neuen Themenspeicher.`;
     const details=topicDetails(w,"dialog",true);$("dwDetails").replaceChildren(...(details?[details]:[]));
-    $("dwSplit").hidden=w.keys.length<2;$("dlgWord").hidden=false;
+    $("dwSplit").hidden=w.keys.length<2;
+    const others=visibleWords().filter(x=>x.key!==w.key);
+    $("dwMergeSel").replaceChildren(el("option",{value:"",text:"Zusammenführen mit …"}),...others.map(x=>el("option",{value:x.key,text:`${x.label} (${x.n}×)`})));
+    $("dwMergeRow").hidden=!others.length;$("dlgWord").hidden=false;
   }
+  function mergeWords(srcKey,dstKey){
+    const all=visibleWords(),src=all.find(x=>x.key===srcKey),dst=all.find(x=>x.key===dstKey);
+    if(!src||!dst||src===dst)return;
+    for(const k of src.keys){S.merged[k]=dst.key;delete S.separate[k];}
+    changed();toast(`„${src.label}“ mit „${dst.label}“ zusammengeführt`);
+  }
+  function dragWord(ev,n){
+    if(ev.button>0)return;
+    const sx=ev.clientX,sy=ev.clientY,left0=parseFloat(n.style.left)||0,top0=parseFloat(n.style.top)||0;let moving=false,target=null;
+    const under=e=>{n.style.pointerEvents="none";const t=document.elementFromPoint(e.clientX,e.clientY);n.style.pointerEvents="";const w=t&&t.closest?t.closest(".w"):null;return w&&w!==n&&cloudEl.contains(w)?w:null;};
+    const mv=e=>{
+      const dx=e.clientX-sx,dy=e.clientY-sy;
+      if(!moving&&Math.hypot(dx,dy)<8)return;
+      if(!moving){moving=true;n.classList.add("dragging");}
+      e.preventDefault();n.style.left=(left0+dx)+"px";n.style.top=(top0+dy)+"px";
+      const t=under(e);if(t!==target){target?.classList.remove("drop-target");target=t;target?.classList.add("drop-target");}
+    };
+    const up=e=>{
+      window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",up);
+      if(!moving)return;
+      n.dataset.dragged="1";setTimeout(()=>delete n.dataset.dragged,400);
+      n.classList.remove("dragging");target?.classList.remove("drop-target");
+      if(target&&e.type==="pointerup")mergeWords(n.dataset.key,target.dataset.key);
+      layoutCloud();
+    };
+    window.addEventListener("pointermove",mv,{passive:false});window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
+  }
+  $("dwMerge").onclick=()=>{const t=$("dwMergeSel").value;if(!activeCluster||!t)return;const src=activeCluster.key;$("dlgWord").hidden=true;activeCluster=null;mergeWords(src,t);};
   $("dwCancel").onclick=()=>{$("dlgWord").hidden=true;activeCluster=null;};
   $("dwHide").onclick=()=>{if(activeCluster)for(const k of activeCluster.keys)S.hidden[k]=1;$("dlgWord").hidden=true;activeCluster=null;changed();};
-  $("dwSplit").onclick=()=>{if(activeCluster)for(const k of activeCluster.keys)S.separate[k]=1;$("dlgWord").hidden=true;activeCluster=null;changed();toast("Schreibweisen getrennt");};
+  $("dwSplit").onclick=()=>{if(activeCluster){const ks=new Set(activeCluster.keys);for(const k of ks){S.separate[k]=1;delete S.merged[k];}for(const [k,t] of Object.entries(S.merged))if(ks.has(t))delete S.merged[k];}$("dlgWord").hidden=true;activeCluster=null;changed();toast("Schreibweisen getrennt");};
   function ensurePicks(){
     if(S.pickInit)return;visibleWords().slice(0,7).forEach(w=>S.picked["w:"+w.key]=1);S.pickInit=true;
   }
@@ -769,7 +868,7 @@ function startHost(code){
   async function reveal(){
     if(S.revealed){S.phase="cloud";changed();return;}
     if(!participants().length||ready()<participants().length){
-      if(!(await confirmBox("Runde 2 bereits öffnen?","Noch nicht alle Teilnehmenden haben drei Begriffe eingereicht. Wer noch nicht fertig ist, sieht am Handy die gemeinsame Wortwolke erst nach den eigenen drei Begriffen.","Trotzdem öffnen")))return;
+      if(!(await confirmBox("Runde 2 bereits öffnen?","Noch nicht alle Teilnehmenden haben ihren Begriff eingereicht. Wer noch nicht fertig ist, sieht am Handy die gemeinsame Wortwolke erst nach dem eigenen Begriff.","Trotzdem öffnen")))return;
     }
     S.revealed=true;S.phase="cloud";changed();
   }
@@ -836,7 +935,7 @@ function startHost(code){
       const n=participants().length,r=ready();$("hReady").textContent=`${r} / ${n}`;$("hReadyFill").style.width=(n?100*r/n:0)+"%";
       $("hReadyHint").textContent=n&&r===n?"Alle sind bereit. Du kannst die gemeinsame Wortwolke öffnen.":"Die Moderation gibt Runde 2 frei, sobald alle fertig sind.";
     }
-    if(S.phase==="cloud"){layoutCloud();if(!visibleWords().length){$("hEmpty").querySelector("b").textContent="Noch keine Begriffe";$("hEmpty").querySelector("span").textContent="QR Code scannen und die ersten drei Begriffe eingeben.";}}
+    if(S.phase==="cloud"){layoutCloud();if(!visibleWords().length){$("hEmpty").querySelector("b").textContent="Noch keine Begriffe";$("hEmpty").querySelector("span").textContent="QR Code scannen und den ersten Begriff eingeben.";}}
     if(S.phase==="setup")renderSetup();
     if(S.phase==="rank"){
       const box=$("hTopics"),opened=openDetails(box);box.replaceChildren(...S.topics.map(t=>topicStack(t,"rank-host:"+t.id,"tchip")));showDetails(box,opened);$("hRanked").textContent=Object.keys(S.ranks).length;
@@ -925,8 +1024,8 @@ function startPhone(code,brokerIdx){
     const used=confirmed(),waiting=pending().length,privateRound=st.phase==="solo"||used<SOLO_WORDS;
     const limit=privateRound?SOLO_WORDS:SOLO_WORDS+(st.extraWords??3),left=Math.max(0,limit-used-waiting);
     const kids=[el("div",{class:"label",text:privateRound?"Runde 1 von 2 · Eigene Begriffe":"Runde 2 von 2 · Gemeinsame Wortwolke"}),el("h2",{class:"p-q",text:st.question})];
-    kids.push(el("p",{class:"muted",style:"margin:0",text:privateRound?"Notiere drei eigene Begriffe, ohne die Antworten der anderen zu sehen.":"Hier siehst du die gemeinsamen Themen. Du kannst weitere Begriffe ergänzen und zugehörige Notizen aufklappen."}));
-    if(privateRound)kids.push(el("div",{class:"solo-progress",role:"progressbar","aria-label":"Eigene Begriffe eingereicht","aria-valuemin":"0","aria-valuemax":"3","aria-valuenow":String(Math.min(used,3))},el("div",{style:`width:${Math.min(100,100*used/SOLO_WORDS)}%`})),el("div",{class:"muted",text:`${Math.min(used,3)} von 3 Begriffen bestätigt${waiting?` · ${waiting} werden übertragen`:""}`}));
+    kids.push(el("p",{class:"muted",style:"margin:0",text:privateRound?"Notiere einen eigenen Begriff, ohne die Antworten der anderen zu sehen.":"Hier siehst du die gemeinsamen Themen. Du kannst weitere Begriffe ergänzen und zugehörige Notizen aufklappen."}));
+    if(privateRound)kids.push(el("div",{class:"solo-progress",role:"progressbar","aria-label":"Eigene Begriffe eingereicht","aria-valuemin":"0","aria-valuemax":String(SOLO_WORDS),"aria-valuenow":String(Math.min(used,SOLO_WORDS))},el("div",{style:`width:${Math.min(100,100*used/SOLO_WORDS)}%`})),el("div",{class:"muted",text:`${Math.min(used,SOLO_WORDS)} von ${SOLO_WORDS} ${SOLO_WORDS===1?"Begriff":"Begriffen"} bestätigt${waiting?` · ${waiting} werden übertragen`:""}`}));
     if(left>0){
       const input=el("input",{class:"field",id:"pWord",maxlength:"40",placeholder:"Ein Begriff",autocomplete:"off",enterkeyhint:"send","aria-label":"Begriff",required:true});input.value=inputDraft;
       input.oninput=()=>inputDraft=input.value;
@@ -943,7 +1042,7 @@ function startPhone(code,brokerIdx){
       };
       kids.push(form,el("div",{class:"muted",text:privateRound?`Noch ${left} ${left===1?"eigener Begriff":"eigene Begriffe"} möglich`:`Noch ${left} ${left===1?"zusätzlicher Begriff":"zusätzliche Begriffe"} möglich`}));
     }else if(waiting)kids.push(el("div",{class:"muted",text:"Deine Begriffe werden übertragen. Bitte warte auf die Bestätigung."}));
-    else if(st.phase==="solo")kids.push(el("div",{class:"ok",text:"Geschafft! Deine drei Begriffe sind angekommen. Warte, bis die Moderation Runde 2 öffnet."}));
+    else if(st.phase==="solo")kids.push(el("div",{class:"ok",text:"Geschafft! Dein Begriff ist angekommen. Warte, bis die Moderation Runde 2 öffnet."}));
     else kids.push(el("div",{class:"ok",text:"Danke! Deine Begriffe sind Teil der gemeinsamen Wortwolke."}));
     if(entries().length){
       kids.push(el("div",{class:"label",text:"Deine Begriffe"}),el("div",{class:"mine"},...entries().map(e=>el("div",{class:"mine-item"},el("div",{class:"word-line"},el("span",{text:e.text}),el("small",{text:e.confirmed?"✓ bestätigt":"wird übertragen"})),topicDetails({label:e.text,notes:e.note?[{word:e.text,text:e.note}]:[]},"mine:"+e.id)))));
@@ -966,14 +1065,45 @@ function startPhone(code,brokerIdx){
     const sent=st.ranked?.includes(pid),changedSinceSend=!sentOrder||sentOrder.join()!==myOrder.join();
     const list=el("ol",{class:"rlist"},...myOrder.map((id,i)=>{
       const t=st.topics.find(x=>x.id===id);
-      return el("li",{},el("span",{class:"pos",text:String(i+1)}),topicStack(t,"rank-phone:"+id,"lbl"),
+      const grip=el("button",{class:"grip",type:"button","aria-label":t.label+" ziehen zum Verschieben",title:"Ziehen zum Verschieben",text:"⠿"});
+      grip.addEventListener("pointerdown",ev=>startDrag(ev,i,list));
+      return el("li",{class:"has-grip"},grip,el("span",{class:"pos",text:String(i+1)}),topicStack(t,"rank-phone:"+id,"lbl"),
         el("button",{class:"mv",type:"button","aria-label":t.label+" nach oben",text:"▲",disabled:i===0,onclick:()=>move(i,-1)}),
         el("button",{class:"mv",type:"button","aria-label":t.label+" nach unten",text:"▼",disabled:i===myOrder.length-1,onclick:()=>move(i,1)}));
     }));
     const sendBtn=el("button",{class:"btn",type:"button",text:sent?"Neue Reihenfolge senden":"Reihenfolge abschicken",disabled:sent&&!changedSinceSend,onclick:()=>{
       send({t:"rank",order:myOrder});sentOrder=myOrder.slice();mine.sentOrder=sentOrder;mine.order=myOrder.slice();saveMine();toast("Reihenfolge gesendet");render();
     }});
-    body.replaceChildren(el("div",{class:"label",text:"Ranking"}),el("h2",{class:"p-q",text:"Was ist dir am wichtigsten?"}),el("p",{class:"muted",style:"margin:0",text:"Ganz oben steht, was zuerst besprochen werden soll. Mit den Pfeilen verschieben."}),el("div",{class:"card"},list,sendBtn,sent&&!changedSinceSend?el("div",{class:"ok",text:"Deine Reihenfolge ist angekommen."}):null));
+    body.replaceChildren(el("div",{class:"label",text:"Ranking"}),el("h2",{class:"p-q",text:"Was ist dir am wichtigsten?"}),el("p",{class:"muted",style:"margin:0",text:"Ganz oben steht, was zuerst besprochen werden soll. Themen am Griff ⠿ ziehen oder mit den Pfeilen verschieben."}),el("div",{class:"card"},list,sendBtn,sent&&!changedSinceSend?el("div",{class:"ok",text:"Deine Reihenfolge ist angekommen."}):null));
+  }
+  let dragState=null,renderDeferred=false;
+  function startDrag(ev,from,list){
+    if(ev.button>0)return;ev.preventDefault();
+    const items=[...list.children],li=items[from];
+    const rects=items.map(x=>x.getBoundingClientRect());
+    dragState={from,to:from,startY:ev.clientY,li,items,rects,list,id:ev.pointerId};
+    li.classList.add("dragging");list.classList.add("drag-on");
+    try{ev.target.setPointerCapture(ev.pointerId);}catch(e){}
+    const onMove=e=>{
+      if(!dragState||e.pointerId!==dragState.id)return;e.preventDefault();
+      const d=dragState,dy=e.clientY-d.startY,h=d.rects[d.from].height+8;
+      const center=d.rects[d.from].top+d.rects[d.from].height/2+dy;
+      let to=d.from;
+      for(let k=0;k<d.rects.length;k++){const mid=d.rects[k].top+d.rects[k].height/2;if(k<d.from&&center<mid){to=k;break;}if(k>d.from&&center>mid)to=k;}
+      d.to=to;
+      d.items.forEach((x,k)=>{if(k===d.from)return;let off=0;if(d.from<to&&k>d.from&&k<=to)off=-h;if(d.from>to&&k<d.from&&k>=to)off=h;x.style.transform=off?`translateY(${off}px)`:"";});
+      d.li.style.transform=`translateY(${dy}px)`;
+      if(e.clientY<60)window.scrollBy(0,-12);else if(e.clientY>innerHeight-60)window.scrollBy(0,12);
+    };
+    const onUp=e=>{
+      if(!dragState||e.pointerId!==dragState.id)return;
+      const d=dragState;dragState=null;
+      window.removeEventListener("pointermove",onMove);window.removeEventListener("pointerup",onUp);window.removeEventListener("pointercancel",onUp);
+      d.items.forEach(x=>{x.style.transform="";x.classList.remove("dragging");});d.list.classList.remove("drag-on");
+      if(d.to!==d.from){const [m]=myOrder.splice(d.from,1);myOrder.splice(d.to,0,m);mine.order=myOrder.slice();saveMine();}
+      if(d.to!==d.from||renderDeferred){renderDeferred=false;render();}
+    };
+    window.addEventListener("pointermove",onMove,{passive:false});window.addEventListener("pointerup",onUp);window.addEventListener("pointercancel",onUp);
   }
   function move(i,d){const j=i+d;[myOrder[i],myOrder[j]]=[myOrder[j],myOrder[i]];mine.order=myOrder.slice();saveMine();render();}
   function renderResult(){
@@ -990,7 +1120,7 @@ function startPhone(code,brokerIdx){
     if(st&&m.round===st.round&&m.t&&st.t&&m.t<st.t)return;
     const sig=s=>s&&JSON.stringify([s.round,s.phase,s.question,s.extraWords,s.used?.[pid],s.receipts?.[pid],s.ranked?.includes(pid),s.phase==="cloud"&&(s.used?.[pid]||0)>=SOLO_WORDS?s.words:null,s.topics,s.agenda]);
     const rerender=sig(st)!==sig(m);st=m;
-    if(st.phase!=="ended")syncMine();tickPhone();if(rerender)render();retryPending();
+    if(st.phase!=="ended")syncMine();tickPhone();if(rerender){if(dragState)renderDeferred=true;else render();}retryPending();
   },s=>{
     connected=s==="on";setStatus("pStatus",s,connected?"live":s==="err"?"offline":"verbinde…");
     if(connected){conn&&conn.pub("in",{t:"hello",pid});retryPending(true);}
