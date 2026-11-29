@@ -445,6 +445,7 @@ const APP = "kmu-toolbox/agenda-wolke/v2";
 const SOLO_WORDS = 1;
 const BACKLOG_KEY = "aw:backlog:v2";
 const DEFAULT_TIMER = 300;
+const EXTRA_SUGGESTIONS = 10; // „Trotzdem noch ein Thema vorschlagen“: höchstens so viele zusätzlich pro Person
 const BROKERS = [
   "wss://broker.hivemq.com:8884/mqtt",
   "wss://broker.emqx.io:8084/mqtt",
@@ -739,7 +740,7 @@ function startHost(code){
       if(S.phase!=="solo"&&S.phase!=="cloud")return;
       const text=clean(m.text,40),key=norm(text);if(!key)return;
       const used=S.used[m.pid]||0,max=S.phase==="solo"?SOLO_WORDS:SOLO_WORDS+S.extraWords;
-      if(used>=max){publish();return;}
+      if(used>=max&&!(m.extra===true&&S.phase==="cloud"&&used<max+EXTRA_SUGGESTIONS)){publish();return;}
       S.people[m.pid]=1;
       const w=S.words[key]||(S.words[key]={label:text,n:0,labels:dict(),notes:[]});
       w.n++;w.labels[text]=(w.labels[text]||0)+1;
@@ -1035,7 +1036,7 @@ function startPhone(code,brokerIdx){
     }
     if(!st||!connected||!conn||!["solo","cloud"].includes(st.phase))return;
     for(const e of pending()){
-      if(force||Date.now()-(lastAttempts.get(e.id)||0)>2500){lastAttempts.set(e.id,Date.now());send({t:"word",id:e.id,text:e.text,note:e.note});}
+      if(force||Date.now()-(lastAttempts.get(e.id)||0)>2500){lastAttempts.set(e.id,Date.now());send({t:"word",id:e.id,text:e.text,note:e.note,...(e.extra?{extra:true}:{})});}
     }
   }
   function focusState(){const a=document.activeElement;return a&&(a.id==="pWord"||a.id==="pNote")?{id:a.id,start:a.selectionStart,end:a.selectionEnd}:null;}
@@ -1054,22 +1055,25 @@ function startPhone(code,brokerIdx){
     const used=confirmed(),waiting=pending().length,privateRound=st.phase==="solo"||used<SOLO_WORDS;
     const limit=privateRound?SOLO_WORDS:SOLO_WORDS+(st.extraWords??3),left=Math.max(0,limit-used-waiting);
     const kids=[el("div",{class:"label",text:privateRound?"Runde 1 von 2 · Eigene Begriffe":"Runde 2 von 2 · Gemeinsame Wortwolke"}),el("h2",{class:"p-q",text:st.question})];
-    kids.push(el("p",{class:"muted",style:"margin:0",text:privateRound?"Notiere einen eigenen Begriff, ohne die Antworten der anderen zu sehen.":"Hier siehst du die gemeinsamen Themen. Du kannst weitere Begriffe ergänzen und zugehörige Notizen aufklappen."}));
+    kids.push(el("p",{class:"muted",style:"margin:0",text:privateRound?"Notiere einen eigenen Begriff, ohne die Antworten der anderen zu sehen.":"Hier siehst du die gemeinsamen Themen. Du kannst weitere Begriffe ergänzen, Kommentare lesen und eigene Kommentare schreiben."}));
     if(privateRound)kids.push(el("div",{class:"solo-progress",role:"progressbar","aria-label":"Eigene Begriffe eingereicht","aria-valuemin":"0","aria-valuemax":String(SOLO_WORDS),"aria-valuenow":String(Math.min(used,SOLO_WORDS))},el("div",{style:`width:${Math.min(100,100*used/SOLO_WORDS)}%`})),el("div",{class:"muted",text:`${Math.min(used,SOLO_WORDS)} von ${SOLO_WORDS} ${SOLO_WORDS===1?"Begriff":"Begriffen"} bestätigt${waiting?` · ${waiting} werden übertragen`:""}`}));
-    if(left>0){
-      const input=el("input",{class:"field",id:"pWord",maxlength:"40",placeholder:"Ein Begriff",autocomplete:"off",enterkeyhint:"send","aria-label":"Begriff",required:true});input.value=inputDraft;
+    // Wenn das Kontingent in Runde 2 aufgebraucht ist, darf trotzdem noch ein Thema vorgeschlagen werden.
+    const extraMode=left<=0&&!waiting&&!privateRound&&st.phase==="cloud";
+    if(extraMode)kids.push(el("div",{class:"ok",text:"Danke! Deine Begriffe sind Teil der gemeinsamen Wortwolke."}),el("div",{class:"label",style:"margin-top:6px",text:"Trotzdem noch ein Thema vorschlagen"}));
+    if(left>0||extraMode){
+      const input=el("input",{class:"field",id:"pWord",maxlength:"40",placeholder:extraMode?"Weiteres Thema":"Ein Begriff",autocomplete:"off",enterkeyhint:"send","aria-label":"Begriff",required:true});input.value=inputDraft;
       input.oninput=()=>inputDraft=input.value;
       const note=el("textarea",{class:"field",id:"pNote",maxlength:"500",rows:"3",placeholder:"Was genau meinst du damit?","aria-label":"Kommentar zum Begriff"});note.value=noteDraft;note.oninput=()=>noteDraft=note.value;
       const details=el("label",{class:"note-field"},el("span",{class:"label",text:"Kommentar (optional)"}),note,el("span",{class:"muted",style:"font-size:.85rem",text:"Erst Begriff und Kommentar ausfüllen, dann Senden. Kommentare lassen sich auch später noch ergänzen."}));
       const form=el("form",{class:"word-send"},el("div",{class:"sendrow"},input,el("button",{class:"btn",type:"submit",text:"Senden"})),details);
       form.onsubmit=e=>{
         e.preventDefault();const text=clean(input.value,40),n=noteText(note.value);if(!norm(text))return toast("Bitte einen Begriff eingeben.");
-        if(left<=0)return;
-        const entry={id:rid(10),text,note:n,confirmed:false};mine.entries=[...entries(),entry];saveMine();inputDraft="";noteDraft="";
+        if(left<=0&&!extraMode)return;
+        const entry={id:rid(10),text,note:n,confirmed:false,...(extraMode?{extra:true}:{})};mine.entries=[...entries(),entry];saveMine();inputDraft="";noteDraft="";
         // Clear the DOM values as well, before preserving focus during rerendering.
         input.value="";note.value="";retryPending(true);render();$("pWord")?.focus();
       };
-      kids.push(form,el("div",{class:"muted",text:privateRound?`Noch ${left} ${left===1?"eigener Begriff":"eigene Begriffe"} möglich`:`Noch ${left} ${left===1?"zusätzlicher Begriff":"zusätzliche Begriffe"} möglich`}));
+      kids.push(form);if(!extraMode)kids.push(el("div",{class:"muted",text:privateRound?`Noch ${left} ${left===1?"eigener Begriff":"eigene Begriffe"} möglich`:`Noch ${left} ${left===1?"zusätzlicher Begriff":"zusätzliche Begriffe"} möglich`}));
     }else if(waiting)kids.push(el("div",{class:"muted",text:"Deine Begriffe werden übertragen. Bitte warte auf die Bestätigung."}));
     else if(st.phase==="solo")kids.push(el("div",{class:"ok",text:"Geschafft! Dein Begriff ist angekommen. Warte, bis die Moderation Runde 2 öffnet."}));
     else kids.push(el("div",{class:"ok",text:"Danke! Deine Begriffe sind Teil der gemeinsamen Wortwolke."}));

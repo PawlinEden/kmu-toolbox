@@ -254,6 +254,12 @@ body.clean .h-bar:hover{opacity:1}
 .tile.rosa h2{color:var(--rosa)}
 .tile p{margin:0;font-size:1.05rem}
 .tile .btn{margin-top:auto;align-self:flex-start}
+.store{margin-top:40px;background:var(--white);border-radius:6px;padding:20px 22px;display:flex;flex-direction:column;gap:10px;max-width:640px}
+.store h2{font-family:var(--head);font-weight:900;font-size:1.3rem;margin:0}
+.store p{margin:0}
+.store label{display:flex;gap:10px;align-items:center;font-weight:600}
+.store input{width:20px;height:20px;accent-color:var(--orange)}
+.store .btn{align-self:flex-start}
 </style>
 </head>
 <body>
@@ -272,12 +278,69 @@ body.clean .h-bar:hover{opacity:1}
         <span class="btn rosa">Zur Begriffssammlung</span>
       </a>
     </div>
+    <section class="store" id="storeBox" aria-labelledby="storeTitle">
+      <h2 id="storeTitle">Gespeicherte Runden</h2>
+      <p class="muted" id="storeInfo">Wird geprüft …</p>
+      <label id="storeBacklogRow"><input type="checkbox" id="storeBacklog"> Auch den Themenspeicher löschen (<span id="storeBacklogCount">0</span>)</label>
+      <button class="btn ghost" type="button" id="storeDelete">Alle bisherigen Runden löschen</button>
+      <p class="muted" id="storeDone" hidden></p>
+    </section>
     <p class="foot muted">Projektmodul III · Netzwerk Großbeerenstraße. Es werden keine Namen abgefragt. Bitte keine vertraulichen Inhalte eingeben.</p>
   </div>
 </section>
 <script>
 // Testmodus ?local=1 an die Unterseiten weitergeben
 if(new URLSearchParams(location.search).get("local")==="1")for(const a of document.querySelectorAll(".tile"))a.href+="?local=1";
+</script>
+<script src="lib/mqtt.min.js"></script>
+<script>
+// Gespeicherte Runden liegen nur im Browser dieses Geräts (localStorage).
+(function(){
+  const $=id=>document.getElementById(id);
+  const BACKLOG="aw:backlog:v2";
+  const BROKERS=["wss://broker.hivemq.com:8884/mqtt","wss://broker.emqx.io:8084/mqtt","wss://test.mosquitto.org:8081/mqtt"];
+  const ls=(()=>{try{return window.localStorage;}catch(e){return null;}})();
+  function keys(){const out=[];if(!ls)return out;try{for(let i=0;i<ls.length;i++)out.push(ls.key(i));}catch(e){}return out;}
+  function get(k){try{return JSON.parse(ls.getItem(k));}catch(e){return null;}}
+  function rounds(){
+    const r=[];
+    for(const k of keys()){
+      let m=/^aw:host:([A-Z0-9]{5})$/.exec(k);if(m)r.push({tool:"agenda",code:m[1],broker:(get(k)||{}).broker|0});
+      m=/^bs:host:([A-Z0-9]{5})$/.exec(k);if(m)r.push({tool:"begriffe",code:m[1],broker:(get(k)||{}).broker|0});
+    }
+    return r;
+  }
+  function refresh(){
+    if(!ls){$("storeInfo").textContent="Dieser Browser erlaubt keinen lokalen Speicher. Es ist nichts gespeichert.";$("storeDelete").hidden=true;$("storeBacklogRow").hidden=true;return;}
+    const r=rounds(),a=r.filter(x=>x.tool==="agenda").length,b=r.length-a,bl=(get(BACKLOG)||[]).length;
+    $("storeInfo").textContent=r.length?`In diesem Browser sind ${a} ${a===1?"Agendafindung":"Agendafindungen"} und ${b} ${b===1?"Begriffssammlung":"Begriffssammlungen"} gespeichert. Andere Geräte und Browser sind davon nicht betroffen.`:"In diesem Browser sind keine Runden gespeichert.";
+    $("storeBacklogCount").textContent=bl===1?"1 offenes Thema":bl+" offene Themen";$("storeBacklogRow").hidden=!bl;
+    $("storeDelete").disabled=!r.length&&!bl&&!keys().some(k=>/^(aw|bs|ret):/.test(k));
+  }
+  // Den zuletzt veröffentlichten Stand einer Runde auch beim Übertragungsdienst leeren.
+  function clearRetained(list){
+    if(!list.length||typeof mqtt==="undefined"||new URLSearchParams(location.search).get("local")==="1")return Promise.resolve();
+    const byBroker=new Map();
+    for(const r of list){const topics=r.tool==="agenda"?[`kmu-toolbox/agenda-wolke/v2/${r.code}/state`,`kmu-toolbox/agenda-wolke/v1/${r.code}/state`]:[`kmu-toolbox/begriffsammlung/v1/${r.code}/state`];
+      const i=Math.min(BROKERS.length-1,Math.max(0,r.broker||0));if(!byBroker.has(i))byBroker.set(i,[]);byBroker.get(i).push(...topics);}
+    return Promise.all([...byBroker].map(([i,topics])=>new Promise(res=>{
+      let done=false;const fin=()=>{if(done)return;done=true;try{c.end(true);}catch(e){}res();};
+      const c=mqtt.connect(BROKERS[i],{clientId:"kmu_clear_"+Math.random().toString(36).slice(2,10),clean:true,reconnectPeriod:0,connectTimeout:7000});
+      c.on("connect",()=>{let n=topics.length;for(const t of topics)c.publish(t,"",{qos:1,retain:true},()=>{if(--n<=0)setTimeout(fin,200);});});
+      c.on("error",fin);setTimeout(fin,8000);
+    })));
+  }
+  $("storeDelete").onclick=async()=>{
+    const withBacklog=$("storeBacklog").checked;
+    if(!confirm(withBacklog?"Alle gespeicherten Runden und den Themenspeicher in diesem Browser löschen? Das lässt sich nicht rückgängig machen.":"Alle gespeicherten Runden in diesem Browser löschen? Der Themenspeicher bleibt erhalten. Das lässt sich nicht rückgängig machen."))return;
+    const list=rounds();$("storeDelete").disabled=true;$("storeDone").hidden=false;$("storeDone").textContent="Wird gelöscht …";
+    for(const k of keys())if(/^(aw|bs|ret):/.test(k)&&(withBacklog||k!==BACKLOG)){try{ls.removeItem(k);}catch(e){}}
+    await clearRetained(list);
+    $("storeDone").textContent=`Gelöscht: ${list.length} ${list.length===1?"Runde":"Runden"}${withBacklog?" und der Themenspeicher":""}.`;
+    $("storeBacklog").checked=false;refresh();
+  };
+  refresh();
+})();
 </script>
 </body>
 </html>
