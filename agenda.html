@@ -31,8 +31,11 @@ h1,h2,h3{font-family:var(--head);font-weight:900;line-height:1.1;margin:0;text-w
 /* Balken laufen links aus dem Bild, die Kante am Rand ist dadurch senkrecht */
 html,body{overflow-x:clip}
 .bars{--indent:16px;position:relative;display:inline-flex;flex-direction:column;align-items:flex-start;transform:rotate(-3deg);transform-origin:left center}
-.bar{background:var(--orange);color:var(--white);font-family:var(--head);font-weight:900;margin-left:-60px;padding:.18em .7em .22em calc(60px + var(--indent));line-height:1.05}
-.bar.rosa{background:var(--rosa);font-size:.5em;margin-top:-.05em;padding:.25em .7em .25em calc(60px + var(--indent))}
+/* Titelbalken: pro Zeile ein eigenes Viereck, etwas länger als der Text */
+.bar{display:block;color:var(--white);font-family:var(--head);font-weight:900;line-height:1.24;max-width:100%}
+.bar > .bt{background:var(--orange);margin-left:-60px;padding:.14em .55em .16em calc(60px + var(--indent));-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.bar.rosa{font-size:.5em;line-height:1.5;margin-top:.02em}
+.bar.rosa > .bt{background:var(--rosa);padding:.2em .7em .2em calc(60px + var(--indent))}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;border:0;border-radius:4px;background:var(--orange);color:var(--white);font-weight:700;padding:.75em 1.2em;cursor:pointer;text-decoration:none;min-height:48px}
 .btn:hover{background:var(--orange-dk)}
@@ -53,7 +56,7 @@ html,body{overflow-x:clip}
 
 /* ---------- Start ---------- */
 #start{min-height:100%;display:flex;flex-direction:column;padding-block:8vh 32px}
-#start .hero{font-size:clamp(2.6rem,9vw,5.5rem);--indent:max(16px,calc((100vw - 980px) / 2 + 16px))}
+#start .hero{font-size:clamp(1.9rem,8.5vw,5.5rem);--indent:max(16px,calc((100vw - 980px) / 2 + 16px))}
 #start .wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:980px;width:100%;margin:0 auto}
 #start .intro{max-width:60ch;margin:2.5rem 0 2rem;font-size:1.1rem}
 .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
@@ -250,7 +253,7 @@ body.clean .h-bar:hover{opacity:1}
 
 <!-- ================= START ================= -->
 <section id="start" hidden>
-  <div><div class="bars hero"><span class="bar">Agenda Wolke</span><span class="bar rosa">Netzwerk Toolbox für KMU Meetings</span></div></div>
+  <div><div class="bars hero"><span class="bar"><span class="bt">Agenda Wolke</span></span><span class="bar rosa"><span class="bt">Netzwerk Toolbox für KMU Meetings</span></span></div></div>
   <div class="wrap">
     <p style="margin:0 0 12px"><a class="btn ghost small" href="index.html">← Zurück zur Startseite</a></p>
     <p class="intro">Alle nennen zunächst unabhängig voneinander einen Begriff. In der zweiten Runde entsteht daraus eine gemeinsame Wortwolke. Danach priorisieren alle die Themen für die Agenda. Offene Themen bleiben für das nächste Meeting erhalten.</p>
@@ -278,7 +281,7 @@ body.clean .h-bar:hover{opacity:1}
 <!-- ================= BEAMER ================= -->
 <section id="host" hidden>
   <header class="h-top">
-    <div class="bars h-title"><span class="bar" id="hQuestion">Was sollen wir heute besprechen?</span><span class="bar rosa" id="hSub">Runde 1 · Eigene Begriffe</span></div>
+    <div class="bars h-title"><span class="bar"><span class="bt" id="hQuestion">Was sollen wir heute besprechen?</span></span><span class="bar rosa"><span class="bt" id="hSub">Runde 1 · Eigene Begriffe</span></span></div>
     <div class="h-tools">
       <div class="timer" id="hTimer">
         <div class="timer-head"><span class="label">Timer</span><span class="muted" id="hTimerState" style="font-size:.75rem">Bereit</span></div>
@@ -368,7 +371,7 @@ body.clean .h-bar:hover{opacity:1}
 <!-- ================= HANDY ================= -->
 <section id="phone" hidden>
   <header class="p-head">
-    <div class="bars"><span class="bar">Agenda Wolke</span><span class="bar rosa" id="pCode">Runde</span></div>
+    <div class="bars"><span class="bar"><span class="bt">Agenda Wolke</span></span><span class="bar rosa"><span class="bt" id="pCode">Runde</span></span></div>
     <span class="status" id="pStatus"><i></i><span>verbinde…</span></span>
   </header>
   <div class="phone-timer" id="pTimer" hidden><span class="label">Timer</span><span class="timer-value" id="pTimerValue">05:00</span><div class="timer-track" aria-hidden="true"><div class="timer-fill" id="pTimerFill"></div></div><span class="muted" id="pTimerState" style="font-size:.75rem"></span></div>
