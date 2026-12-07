@@ -25,19 +25,27 @@ button{font:inherit;color:inherit}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--rosa);outline-offset:3px}
 
-.poster{container-type:inline-size;position:relative;width:100%;height:calc(100vw * 800 / 1280);overflow:hidden}
-.poster > *{position:absolute}
-.head{left:0;top:0;width:100%;height:auto;pointer-events:none}
+/* Die Seite passt immer in ein Browserfenster: das Plakat (1280 × 800 Einheiten) wird per Skript auf den freien Platz skaliert */
+html,body{height:100%}
+body{display:flex;flex-direction:column;min-height:100dvh;overflow-x:hidden}
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+.poster{position:relative;flex:1;min-height:0;width:100%}
+.stage{position:absolute;left:50%;top:0;width:1280px;height:800px;container-type:inline-size;transform-origin:50% 0;transform:translateX(-50%) scale(var(--k,1))}
+.stage > *{position:absolute}
+.head{overflow:visible}
+.head{left:0;top:0;width:100%;height:auto;pointer-events:none;transform-origin:0 0;scale:.8}
+/* Kasten, Werkzeuge, Hinweis: gemeinsam kleiner und weiter oben */
+.box,.tools{transform-origin:50% 0;scale:.84;translate:0 -2.6cqw}
 .head text{font-family:var(--head);font-weight:900}
 
 /* Werkzeugkasten */
-.box{border:0;background:none;padding:0;cursor:pointer;left:0;top:0;width:100%;height:100%;z-index:1}
+.box{border:0;background:none;padding:0;cursor:pointer;left:0;top:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.box img{pointer-events:auto}
+.is-open .box img{pointer-events:none}
 .box img{position:absolute;display:block;user-select:none;transition:transform .5s cubic-bezier(.3,1.5,.5,1),opacity .35s}
 .box .closed{left:20.398cqw;top:18.953cqw;width:59.195cqw;transform-origin:50% 85%}
 .box .open{left:16.469cqw;top:25.977cqw;width:66.211cqw;opacity:0;transform:scale(.85) translateY(4cqw);transform-origin:50% 85%}
-.hint{left:0;width:100%;top:58.750cqw;text-align:center;font-family:var(--head);font-weight:900;font-size:1.719cqw;color:var(--orange);pointer-events:none;transition:opacity .3s}
-.hint span{display:inline-block;animation:nudge 2.4s ease-in-out infinite}
-@keyframes nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-.5cqw)}}
+.hint{left:0;width:100%;top:46.8cqw;text-align:center;font-family:var(--head);font-weight:900;font-size:1.719cqw;color:var(--orange);pointer-events:none;transition:opacity .3s}
 @keyframes wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-1.6deg)}75%{transform:rotate(1.6deg)}}
 .poster:not(.is-open) .box:hover .closed,.poster:not(.is-open) .box:focus-visible .closed{animation:wobble .5s ease-in-out 2;}
 .poster:not(.is-open) .box:hover .closed{transform:scale(1.03)}
@@ -60,15 +68,20 @@ a{color:inherit}
 .t-timer .label b{transform:rotate(-4deg) translateY(-.2cqw)}
 .is-open .tool{pointer-events:none}
 .is-open .tool .pic,.is-open .tool .label{opacity:1;transform:none;pointer-events:auto;cursor:pointer}
-/* Hover: Werkzeug hebt sich an und wackelt leicht, Etikett springt mit */
-.is-open .tool:hover .pic,.is-open .tool:focus-visible .pic{transform:translateY(-1.2cqw) rotate(-3deg) scale(1.06);filter:drop-shadow(0 1.2cqw 1cqw #2b211c40);transition-delay:0s;transition-duration:.35s}
-.is-open .t-begriffe:hover .pic,.is-open .t-begriffe:focus-visible .pic{transform:translateY(-1.2cqw) rotate(3deg) scale(1.06)}
-.is-open .t-timer:hover .pic,.is-open .t-timer:focus-visible .pic{animation:ring .5s linear 1}
+/* Hover: nur das innere Bild bewegt sich, der Trefferbereich bleibt stehen (kein Flackern) */
+.tool .pic img{display:block;width:100%;height:auto;transition:transform .3s cubic-bezier(.3,1.4,.5,1),filter .3s}
+.tool .label .in{display:block;position:relative;transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+.settled .tool .pic,.settled .tool .label{transition-delay:0s}
+.is-open .tool:hover .pic img,.is-open .tool:focus-visible .pic img{transform:translateY(-1.2cqw) rotate(-3deg) scale(1.06);filter:drop-shadow(0 1.2cqw 1cqw #2b211c40)}
+.is-open .t-begriffe:hover .pic img,.is-open .t-begriffe:focus-visible .pic img{transform:translateY(-1.2cqw) rotate(3deg) scale(1.06)}
+.is-open .t-timer:hover .pic img,.is-open .t-timer:focus-visible .pic img{animation:ring .5s linear 1;transform:translateY(-1cqw) scale(1.06)}
 @keyframes ring{0%,100%{transform:translateY(-1cqw) scale(1.06) rotate(0)}20%,60%{transform:translateY(-1cqw) scale(1.06) rotate(-6deg)}40%,80%{transform:translateY(-1cqw) scale(1.06) rotate(6deg)}}
-.is-open .tool:hover .label,.is-open .tool:focus-visible .label{transform:translateY(-.6cqw) scale(1.07);transition-delay:0s;transition-duration:.3s}
+.is-open .tool:hover .label .in,.is-open .tool:focus-visible .label .in{transform:translateY(-.6cqw) scale(1.07)}
 .is-open .tool:focus-visible{outline:none}
-.is-open .tool:focus-visible .label{outline:3px solid var(--ink);outline-offset:4px}
-.close{left:50%;top:58.75cqw;translate:-50% 0;z-index:3;border:2px solid var(--ink);background:var(--creme);border-radius:999px;font-weight:700;font-size:max(12px,1.172cqw);padding:.4em 1em;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s .6s}
+.is-open .tool:focus-visible .label .in{outline:3px solid var(--ink);outline-offset:4px}
+/* Etiketten liegen über allen Bildern */
+.tool .label{z-index:2}
+.close{left:50%;top:46.8cqw;translate:-50% 0;z-index:3;border:2px solid var(--ink);background:var(--creme);border-radius:999px;font-weight:700;font-size:max(12px,1.172cqw);padding:.4em 1em;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s .6s}
 .is-open .close{opacity:1;pointer-events:auto}
 .close:hover{background:var(--white)}
 
@@ -79,11 +92,11 @@ a{color:inherit}
   .list{flex-direction:column;gap:10px;padding:8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px))}
   .list a{display:flex;justify-content:space-between;align-items:center;background:var(--white);border-left:8px solid var(--c);border-radius:4px;padding:14px 16px;text-decoration:none;font-family:var(--head);font-weight:900;font-size:1.2rem}
   .close{display:none}
-  .hint{font-size:13px;top:59.375cqw}
+  .hint{font-size:3.6cqw;top:47.5cqw}
 }
 
 /* Gespeicherte Runden */
-.store{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px 24px;padding-block:clamp(16px,2.4vw,40px);padding-left:max(16px,11.484cqw);padding-right:max(16px,11.484cqw)}
+.store{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 24px;padding-block:clamp(10px,1.6vh,24px);padding-left:max(16px,11.484cqw);padding-right:max(16px,11.484cqw)}
 .store h2{font-family:var(--head);font-weight:900;font-size:clamp(1.05rem,1.63vw,1.6rem);margin:0}
 .store p{margin:2px 0 0;color:var(--ink-2)}
 .store .txt{min-width:0}
@@ -94,8 +107,8 @@ a{color:inherit}
 .btn:disabled{opacity:.45;cursor:default;background:transparent}
 
 /* Fußzeile */
-footer{background:var(--rosa);color:var(--white);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding-block:clamp(14px,1.8vw,24px);padding-left:max(16px,4.219cqw);padding-right:max(16px,4.219cqw);font-size:clamp(12px,1.06vw,14px);line-height:1.35}
-footer .logos{width:clamp(180px,21vw,280px);height:auto;display:block}
+footer{flex:none;background:var(--rosa);color:var(--white);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding-block:clamp(10px,1.4vh,20px);padding-left:max(16px,4.219cqw);padding-right:max(16px,4.219cqw);font-size:clamp(12px,1.06vw,14px);line-height:1.35}
+footer .logos{width:clamp(160px,17vw,240px);height:auto;display:block}
 footer .r{text-align:right}
 @media (max-width:700px){footer{grid-template-columns:1fr;justify-items:center;text-align:center}footer .r{text-align:center}}
 
@@ -106,11 +119,11 @@ footer .r{text-align:right}
 </head>
 <body>
 <main>
-  <section class="poster" id="poster">
+  <section class="poster" id="poster"><div class="stage" id="stage">
     <svg class="head" viewBox="0 0 1280 330" role="img" aria-label="KMU-Meeting-Tools, Netzwerk Großbeerenstraße">
-      <rect x="-152.67" y="63.8" width="1082.2" height="117.9" fill="#DE5A27" transform="translate(-7.62 27.39) rotate(-4)"/>
+      <rect x="-2152.67" y="63.8" width="3082.2" height="117.9" fill="#DE5A27" transform="translate(-7.62 27.39) rotate(-4)"/>
       <text x="0" y="0" fill="#fff" font-size="80" transform="translate(75.93 178.07) rotate(-4)" textLength="800" lengthAdjust="spacingAndGlyphs" id="hT1">KMU-Meeting-Tools</text>
-      <rect x="-148.13" y="191.89" width="787.32" height="68.6" fill="#E66FA8" transform="translate(-15.18 17.68) rotate(-4)"/>
+      <rect x="-2148.13" y="191.89" width="2787.32" height="68.6" fill="#E66FA8" transform="translate(-15.18 17.68) rotate(-4)"/>
       <text x="0" y="0" fill="#fff" font-size="36" transform="translate(74.99 248.21) rotate(-4)" textLength="526" lengthAdjust="spacingAndGlyphs" id="hT2">Netzwerk Großbeerenstraße</text>
       <text x="0" y="0" fill="#DE5A27" font-size="200" transform="translate(979.75 210.32) rotate(14.57)" style="font-family:'Open Sans',sans-serif;font-weight:800">!</text>
     </svg>
@@ -122,20 +135,20 @@ footer .r{text-align:right}
     <div class="hint" id="hint"><span>Werkzeugkasten anklicken</span></div>
     <nav class="tools" id="tools" aria-label="Werkzeuge">
       <a class="tool t-agenda" href="../agenda.html" style="--i:0" title="Alle sammeln Begriffe, daraus entsteht eine Wortwolke. Danach priorisieren alle die Themen für die Agenda." aria-label="Agendafindung: Alle sammeln Begriffe, daraus entsteht eine Wortwolke. Danach priorisieren alle die Themen für die Agenda." tabindex="-1">
-        <img class="pic" src="img/notes.webp" alt="" style="left:14.820cqw;top:26.523cqw;width:17.398cqw;--fx:26.480cqw;--fy:15.820cqw;" draggable="false">
-        <span class="label" style="left:16.961cqw;top:33.281cqw;width:21.469cqw;--fx:22.305cqw;--fy:14.031cqw;"><img src="img/labelAgenda.webp" alt="" draggable="false"><b>Agendafindung</b></span>
+        <span class="pic" style="left:14.820cqw;top:26.523cqw;width:17.398cqw;--fx:26.480cqw;--fy:15.820cqw;"><img src="img/notes.webp" alt="" draggable="false"></span>
+        <span class="label" style="left:16.961cqw;top:33.281cqw;width:21.469cqw;--fx:22.305cqw;--fy:14.031cqw;"><span class="in"><img src="img/labelAgenda.webp" alt="" draggable="false"><b>Agendafindung</b></span></span>
       </a>
       <a class="tool t-begriffe" href="../begriffe.html" style="--i:1" title="Alle lesen ihre Sätze vor, die Moderation trägt die genannten Begriffe ein. Je öfter ein Begriff fällt, desto größer wird er." aria-label="Begriffssammlung: Alle lesen ihre Sätze vor, die Moderation trägt die genannten Begriffe ein. Je öfter ein Begriff fällt, desto größer wird er." tabindex="-1">
-        <img class="pic" src="img/mouth.webp" alt="" style="left:39.359cqw;top:17.320cqw;width:20.961cqw;--fx:0.160cqw;--fy:19.855cqw;" draggable="false">
-        <span class="label" style="left:44.141cqw;top:29.398cqw;width:24.984cqw;--fx:-6.633cqw;--fy:17.797cqw;"><img src="img/labelBegriffe.webp" alt="" draggable="false"><b>Begriffssammlung</b></span>
+        <span class="pic" style="left:39.359cqw;top:17.320cqw;width:20.961cqw;--fx:0.160cqw;--fy:19.855cqw;"><img src="img/mouth.webp" alt="" draggable="false"></span>
+        <span class="label" style="left:44.141cqw;top:29.398cqw;width:24.984cqw;--fx:-6.633cqw;--fy:17.797cqw;"><span class="in"><img src="img/labelBegriffe.webp" alt="" draggable="false"><b>Begriffssammlung</b></span></span>
       </a>
       <a class="tool t-timer" href="../timer.html" style="--i:2" title="Ein großer Countdown für den Beamer, zum Beispiel für Redezeiten, Pausen oder Gruppenarbeit." aria-label="Timer: Ein großer Countdown für den Beamer, zum Beispiel für Redezeiten, Pausen oder Gruppenarbeit." tabindex="-1">
-        <img class="pic" src="img/clock.webp" alt="" style="left:65.969cqw;top:25.508cqw;width:22.961cqw;--fx:-27.449cqw;--fy:16.129cqw;" draggable="false">
-        <span class="label" style="left:71.250cqw;top:34.367cqw;width:9.844cqw;--fx:-26.172cqw;--fy:13.375cqw;"><img src="img/labelTimer.webp" alt="" draggable="false"><b>Timer</b></span>
+        <span class="pic" style="left:65.969cqw;top:25.508cqw;width:22.961cqw;--fx:-27.449cqw;--fy:16.129cqw;"><img src="img/clock.webp" alt="" draggable="false"></span>
+        <span class="label" style="left:71.250cqw;top:34.367cqw;width:9.844cqw;--fx:-26.172cqw;--fy:13.375cqw;"><span class="in"><img src="img/labelTimer.webp" alt="" draggable="false"><b>Timer</b></span></span>
       </a>
     </nav>
     <button class="close" id="close" type="button">Kasten schließen</button>
-  </section>
+  </div></section>
   <nav class="list" aria-label="Werkzeuge als Liste">
     <a href="../agenda.html" style="--c:var(--lila)">Agendafindung <span aria-hidden="true">→</span></a>
     <a href="../begriffe.html" style="--c:var(--blau)">Begriffssammlung <span aria-hidden="true">→</span></a>
@@ -158,13 +171,25 @@ footer .r{text-align:right}
   <span class="r">Es werden keine Namen abgefragt.<br>Bitte keine vertraulichen Inhalte eingeben.</span>
 </footer>
 <script>
+// Plakat auf den freien Platz skalieren. Schmale Bildschirme: nach Breite skalieren und scrollen.
+(function(){
+  const P=document.getElementById("poster"),S=document.getElementById("stage");
+  function fit(){
+    const narrow=innerWidth<=700;
+    if(narrow){const k=innerWidth/1280;P.style.flex="none";P.style.height=(640*k)+"px";S.style.top="0";S.style.setProperty("--k",k);return;}
+    P.style.flex="";P.style.height="";
+    const k=Math.max(.3,Math.min(P.clientWidth/1280,P.clientHeight/800));S.style.setProperty("--k",k);
+    S.style.top=Math.max(0,(P.clientHeight-680*k)/2)+"px";
+  }
+  addEventListener("resize",fit);fit();if(document.fonts)document.fonts.ready.then(fit);
+})();
 // Werkzeugkasten öffnen und schließen. Der Zustand bleibt in diesem Tab erhalten, z. B. nach „⌂ Start“.
 (function(){
   const P=document.getElementById("poster"),box=document.getElementById("box"),links=[...document.querySelectorAll(".tool")];
   const ss={get(){try{return sessionStorage.getItem("kasten")==="1";}catch(e){return false;}},set(v){try{sessionStorage.setItem("kasten",v?"1":"0");}catch(e){}}};
   function set(open,instant){
     if(instant)P.classList.add("no-anim");
-    P.classList.toggle("is-open",open);box.setAttribute("aria-expanded",String(open));
+    P.classList.toggle("is-open",open);P.classList.remove("settled");clearTimeout(set._t);if(open)set._t=setTimeout(()=>P.classList.add("settled"),instant?0:1100);box.setAttribute("aria-expanded",String(open));
     box.setAttribute("aria-label",open?"Werkzeugkasten (geöffnet)":"Werkzeugkasten öffnen");
     links.forEach(a=>a.tabIndex=open?0:-1);ss.set(open);
     if(instant)requestAnimationFrame(()=>requestAnimationFrame(()=>P.classList.remove("no-anim")));
