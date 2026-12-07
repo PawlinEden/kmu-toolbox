@@ -81,9 +81,9 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .is-open .tool:focus-visible .label .in{outline:3px solid var(--ink);outline-offset:4px}
 /* Etiketten liegen über allen Bildern */
 .tool .label{z-index:2}
-.close{left:50%;top:46.8cqw;translate:-50% 0;z-index:3;border:2px solid var(--ink);background:var(--creme);border-radius:999px;font-weight:700;font-size:max(12px,1.172cqw);padding:.4em 1em;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s .6s}
+.close{left:50%;top:49.2cqw;translate:-50% 0;z-index:3;border:0;background:var(--orange);color:var(--white);border-radius:999px;font-weight:700;font-size:max(12px,1.172cqw);padding:.4em 1em;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s .6s}
 .is-open .close{opacity:1;pointer-events:auto}
-.close:hover{background:var(--white)}
+.close:hover{background:#B8441A}
 
 /* Liste für schmale Bildschirme */
 .list{display:none}
@@ -102,7 +102,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .store .txt{min-width:0}
 .store label{display:flex;gap:8px;align-items:center;font-weight:600;margin-top:6px}
 .store input{width:18px;height:18px;accent-color:var(--orange)}
-.btn{display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--ink);border-radius:4px;background:transparent;font-family:var(--head);font-weight:900;font-size:1.05rem;padding:.7em 1.2em;cursor:pointer;min-height:48px}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--ink);border-radius:4px;background:transparent;font-weight:700;font-size:16px;padding:.7em 1.2em;cursor:pointer;min-height:48px}
 .btn:hover{background:var(--white)}
 .btn:disabled{opacity:.45;cursor:default;background:transparent}
 
@@ -197,7 +197,7 @@ footer .r{text-align:right}
     links.forEach(a=>a.tabIndex=open?0:-1);ss.set(open);
     if(instant)requestAnimationFrame(()=>requestAnimationFrame(()=>P.classList.remove("no-anim")));
   }
-  box.addEventListener("click",()=>{if(!P.classList.contains("is-open")){set(true);setTimeout(()=>links[0].focus({preventScroll:true}),900);}});
+  box.addEventListener("click",e=>{if(!P.classList.contains("is-open")){set(true);if(e.detail===0)setTimeout(()=>links[0].focus({preventScroll:true}),900);}});
   document.getElementById("close").addEventListener("click",()=>{set(false);box.focus();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&P.classList.contains("is-open")){set(false);box.focus();}});
   if(new URLSearchParams(location.search).get("local")==="1")for(const a of document.querySelectorAll(".tool,.list a"))a.href+="?local=1";
