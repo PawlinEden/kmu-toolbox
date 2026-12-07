@@ -43,7 +43,9 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .box img{pointer-events:auto}
 .is-open .box img{pointer-events:none}
 .is-open .box .open{pointer-events:auto;cursor:pointer}
-.box img{position:absolute;display:block;user-select:none;transition:transform .5s cubic-bezier(.3,1.5,.5,1),opacity .35s}
+/* Schließen: erst fliegen die Werkzeuge zurück, dann klappt der Kasten zu */
+.box img{position:absolute;display:block;user-select:none;transition:transform .55s cubic-bezier(.3,1.5,.5,1) .55s,opacity .4s .55s}
+.is-open .box img{transition:transform .5s cubic-bezier(.3,1.5,.5,1),opacity .35s}
 .box .closed{left:20.398cqw;top:18.953cqw;width:59.195cqw;transform-origin:50% 85%}
 .box .open{left:16.469cqw;top:25.977cqw;width:66.211cqw;opacity:0;transform:scale(.85) translateY(4cqw);transform-origin:50% 85%}
 .hint{left:0;width:100%;top:46.8cqw;text-align:center;font-family:var(--head);font-weight:900;font-size:1.719cqw;color:var(--orange);pointer-events:none;transition:opacity .3s}
@@ -60,7 +62,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .tool{position:absolute;inset:0;pointer-events:none;text-decoration:none;display:block}
 .tool .pic,.tool .label{position:absolute;pointer-events:none;opacity:0;
   transform:translate(var(--fx),var(--fy)) scale(.15) rotate(-20deg);
-  transition:transform .75s cubic-bezier(.2,1.35,.4,1),opacity .3s,filter .25s;transition-delay:calc(var(--i) * 90ms + 120ms)}
+  transition:transform .6s cubic-bezier(.5,0,.6,1),opacity .35s .3s,filter .25s;transition-delay:calc((2 - var(--i)) * 70ms)}
+.is-open .tool .pic,.is-open .tool .label{transition:transform .75s cubic-bezier(.2,1.35,.4,1),opacity .3s,filter .25s;transition-delay:calc(var(--i) * 90ms + 120ms)}
 .tool .pic{display:block;user-select:none}
 .tool .label{display:block}
 .tool .label img{display:block;width:100%;height:auto}
