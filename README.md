@@ -1,11 +1,12 @@
 # KMU-Meeting-Tools
 
-Teil der Netzwerk Toolbox für KMU Meetings (Projektmodul III, Netzwerk Großbeerenstraße). Die Startseite `index.html` bietet zwei Werkzeuge:
+Teil der Netzwerk Toolbox für KMU Meetings (Projektmodul III, Netzwerk Großbeerenstraße). Die Startseite `index.html` bietet drei Werkzeuge:
 
 - **Agendafindung** (`agenda.html`): die Agenda Wolke Version 2 mit den Erweiterungen vom 29.11.2026. Beschreibung unten.
 
 In beiden Werkzeugen führt „⌂ Start“ in der Steuerleiste der Moderation zurück zur Startseite.
 - **Begriffssammlung** (`begriffe.html`): eine Live Wortwolke für Begriffe, die im Meeting genannt werden.
+- **Timer** (`timer.html`): ein großer Countdown für den Beamer. Voreinstellungen von 1 bis 20 Minuten oder eigene Dauer, Start/Pause (auch Leertaste oder Klick auf die Zeit), +1 Minute, Zurücksetzen, Vollbild und optionaler Signalton. Läuft nur auf diesem Gerät, ohne Verbindung zu den Handys.
 
 Ältere Links und QR Codes, die noch auf `index.html?r=…` oder `index.html?m=…` zeigen, werden automatisch zur Agendafindung weitergeleitet.
 

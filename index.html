@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>KMU-Meeting-Tools</title>
-<meta name="description" content="Werkzeuge für KMU Meetings: Agendafindung und Begriffssammlung.">
+<meta name="description" content="Werkzeuge für KMU Meetings: Agendafindung, Begriffssammlung und Timer.">
 <script>
 // Ältere Links und QR Codes der Agenda Wolke zeigten auf diese Seite. Sie werden weitergeleitet.
 (function(){var p=new URLSearchParams(location.search);if(p.get("r")||p.get("m"))location.replace("agenda.html"+location.search);})();
@@ -18,7 +18,7 @@
   --creme:#F2ECE1; --creme-2:#E9E0D0; --orange:#DE5A27; --orange-dk:#B8441A; --rosa:#E66FA8;
   --ink:#2B211C;
   /* Sekundärfarben laut Doku (Corporate Design Seite 28) */
-  --orange-hell:#E98661; --rosa-hell:#EA9FC5; --blau:#88C1D8; --lila:#B488BC; --gruen:#CEE1A7; --gruen-text:#46652D; --ink-2:#6B5A50; --white:#FFFFFF; --line:#D9CCB8;
+  --orange-hell:#E98661; --rosa-hell:#EA9FC5; --blau:#88C1D8; --lila:#B488BC; --gruen:#CEE1A7; --gruen-text:#46652D; --blau-dk:#3D7C96; --ink-2:#6B5A50; --white:#FFFFFF; --line:#D9CCB8;
   --head:"Brevia","Nunito","Arial Rounded MT Bold",system-ui,sans-serif;
   --body:"Open Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
   color-scheme:light;
@@ -255,6 +255,9 @@ body.clean .h-bar:hover{opacity:1}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;margin-top:2.5rem}
 .tile{background:var(--white);border-radius:6px;padding:32px 28px;display:flex;flex-direction:column;gap:14px;text-decoration:none;color:var(--ink);min-height:260px;transition:transform .15s,box-shadow .15s;border-top:10px solid var(--orange)}
 .tile.rosa{border-top-color:var(--rosa)}
+.tile.blau{border-top-color:var(--blau)}
+.tile.blau h2{color:var(--blau-dk)}
+.btn.blau{background:var(--blau-dk)}
 .tile:hover{transform:translateY(-3px);box-shadow:0 8px 24px #2b211c1a}
 .tile h2{font-size:clamp(1.8rem,3.4vw,2.6rem);color:var(--orange)}
 .tile.rosa h2{color:var(--rosa)}
@@ -282,6 +285,11 @@ body.clean .h-bar:hover{opacity:1}
         <h2>Begriffssammlung</h2>
         <p>Alle lesen ihre Sätze vor, die Moderation trägt die genannten Begriffe ein. Je öfter ein Begriff fällt, desto größer wird er.</p>
         <span class="btn rosa">Zur Begriffssammlung</span>
+      </a>
+      <a class="tile blau" id="tTimer" href="timer.html">
+        <h2>Timer</h2>
+        <p>Ein großer Countdown für den Beamer, zum Beispiel für Redezeiten, Pausen oder Gruppenarbeit.</p>
+        <span class="btn blau">Zum Timer</span>
       </a>
     </div>
     <section class="store" id="storeBox" aria-labelledby="storeTitle">
