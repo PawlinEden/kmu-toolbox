@@ -702,6 +702,68 @@ function startHost(code){
     return d+"Z";}
   const shapeEls=new Map();
   function shapeEl(id,make){let e=shapeEls.get(id);if(!e){e=make();shapeEls.set(id,e);layer.append(e);}return e;}
+  /* ---- Ineinandergreifende Flächen: gewichtetes Voronoi (Power-Diagramm), mit Lücke, weich gerundet ---- */
+  function clipHalf(poly,a,b,c){ // behalte a*x+b*y<=c
+    const out=[];for(let i=0;i<poly.length;i++){const P=poly[i],Q=poly[(i+1)%poly.length],fp=a*P[0]+b*P[1]-c,fq=a*Q[0]+b*Q[1]-c;
+      if(fp<=0)out.push(P);if((fp<0)!==(fq<0)&&fp!==fq){const t=fp/(fp-fq);out.push([P[0]+(Q[0]-P[0])*t,P[1]+(Q[1]-P[1])*t]);}}return out;}
+  function polyArea(P){let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1];}return Math.abs(a)/2;}
+  function polyCentroid(P){let x=0,y=0,a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],c=p[0]*q[1]-q[0]*p[1];a+=c;x+=(p[0]+q[0])*c;y+=(p[1]+q[1])*c;}if(Math.abs(a)<1e-6)return P[0]||[0,0];return[x/(3*a),y/(3*a)];}
+  function powerCells(sites,box,gap){
+    return sites.map((si,i)=>{let poly=[[box.x,box.y],[box.x+box.w,box.y],[box.x+box.w,box.y+box.h],[box.x,box.y+box.h]];
+      sites.forEach((sj,j)=>{if(i===j||!poly.length)return;const nx=sj.x-si.x,ny=sj.y-si.y,len=Math.hypot(nx,ny)||1e-6;
+        const c=((sj.x*sj.x+sj.y*sj.y)-(si.x*si.x+si.y*si.y)+si.w-sj.w)/2-(si.free&&sj.free?0:gap/2)*len;poly=clipHalf(poly,nx,ny,c);});return poly;});
+  }
+  function arrange(demand,fixed,box,gap){ // demand: relative Flächen, fixed: Index der Mitte (Eingabe) oder -1
+    const n=demand.length,cx=box.x+box.w/2,cy=box.y+box.h/2,tot=demand.reduce((a,b)=>a+b,0),A=box.w*box.h;
+    const others=[...Array(n).keys()].filter(i=>i!==fixed);
+    const sites=demand.map((d,i)=>({x:cx,y:cy,w:0,free:false}));
+    others.forEach((i,k)=>{const a=Math.PI+(k+0.5)/others.length*Math.PI*2-(others.length===2?Math.PI/2:0);sites[i].x=cx+Math.cos(a)*box.w*0.34;sites[i].y=cy+Math.sin(a)*box.h*0.3;});
+    let cells;
+    for(let it=0;it<40;it++){cells=powerCells(sites,box,gap);
+      cells.forEach((c,i)=>{const want=A*demand[i]/tot,have=polyArea(c);sites[i].w+=(want-have)*0.25;
+        if(i!==fixed&&c.length>2){const g=polyCentroid(c);sites[i].x+=(g[0]-sites[i].x)*0.5;sites[i].y+=(g[1]-sites[i].y)*0.5;}});
+      const mw=Math.min(...sites.map(s=>s.w));sites.forEach(s=>s.w-=mw);}
+    return powerCells(sites,box,gap);
+  }
+  function smoothClosed(P,iter){for(let k=0;k<iter;k++){const Q=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];Q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75]);}P=Q;}return P;}
+  function resample(P,N,c){ // N Punkte nach Winkel um c: gleiche Punktzahl für weiche Übergänge
+    const out=[];for(let i=0;i<N;i++){const t=i/N*Math.PI*2,ux=Math.cos(t),uy=Math.sin(t);let best=0;
+      for(let j=0;j<P.length;j++){const a=P[j],b=P[(j+1)%P.length],ax=a[0]-c[0],ay=a[1]-c[1],bx=b[0]-c[0],by=b[1]-c[1];
+        const den=ux*(by-ay)-uy*(bx-ax);if(Math.abs(den)<1e-9)continue;const s=(ax*(by-ay)-ay*(bx-ax))/den,u=(ux*ay-uy*ax)/(-den);
+        if(s>0&&u>=-1e-6&&u<=1+1e-6)best=Math.max(best,s);}
+      out.push([c[0]+ux*best,c[1]+uy*best]);}return out;}
+  function organic(cell,seed,N){
+    const sm=smoothClosed(cell,4),c=polyCentroid(sm),P=resample(sm,N,c);
+    return P.map(([x,y],i)=>{const w=1-0.035*(1+Math.sin(i/N*Math.PI*2*3+hash(seed)%7));return[c[0]+(x-c[0])*w,c[1]+(y-c[1])*w];});
+  }
+  function rectInPoly(x,y,w,h,P,m){for(const[px,py]of[[x-m,y-m],[x+w+m,y-m],[x-m,y+h+m],[x+w+m,y+h+m],[x+w/2,y-m],[x+w/2,y+h+m],[x-m,y+h/2],[x+w+m,y+h/2]])if(!inPoly(px,py,P))return false;return true;}
+  // Gewichtetes Feld: Grenzen werden zu weichen Bögen, Flächen greifen ineinander, mit Lücke dazwischen
+  function arrangeField(demand,fixed,box,gap,seeds){
+    const n=demand.length,cx=box.x+box.w/2,cy=box.y+box.h/2,tot=demand.reduce((a,b)=>a+b,0);
+    const others=[...Array(n).keys()].filter(i=>i!==fixed);
+    const S2=demand.map(()=>({x:cx,y:cy,s:1,ph:0}));
+    others.forEach((i,k)=>{const a=Math.PI+(k+0.5)/others.length*Math.PI*2-(others.length===2?Math.PI/2:0);S2[i].x=cx+Math.cos(a)*box.w*0.33;S2[i].y=cy+Math.sin(a)*box.h*0.3;S2[i].ph=hash(seeds[i]||"p")%628/100;});
+    const cost=(i,x,y)=>{const q=S2[i],dx=x-q.x,dy=y-q.y,d=Math.hypot(dx,dy*1.15);return d/q.s*(1+0.07*Math.sin(3*Math.atan2(dy,dx)+q.ph));};
+    const owner=(x,y)=>{let b=0,bc=Infinity;for(let i=0;i<n;i++){const c=cost(i,x,y);if(c<bc){bc=c;b=i;}}return b;};
+    const st=Math.max(6,Math.sqrt(box.w*box.h/9000)),pts=[];for(let y=box.y+st/2;y<box.y+box.h;y+=st)for(let x=box.x+st/2;x<box.x+box.w;x+=st)pts.push([x,y]);
+    for(let it=0;it<36;it++){const cnt=new Array(n).fill(0),sx=new Array(n).fill(0),sy=new Array(n).fill(0);
+      for(const[x,y]of pts){const o=owner(x,y);cnt[o]++;sx[o]+=x;sy[o]+=y;}
+      for(let i=0;i<n;i++){const want=pts.length*demand[i]/tot,have=Math.max(1,cnt[i]);S2[i].s*=Math.pow(want/have,0.3);
+        if(i!==fixed&&cnt[i]){S2[i].x+=(sx[i]/cnt[i]-S2[i].x)*0.5;S2[i].y+=(sy[i]/cnt[i]-S2[i].y)*0.5;}}}
+    const N=64;
+    return S2.map((q,i)=>{
+      // Mittelpunkt: Schwerpunkt der eigenen Fläche
+      let sx=0,sy=0,c=0;for(const[x,y]of pts)if(owner(x,y)===i){sx+=x;sy+=y;c++;}
+      let ox=c?sx/c:q.x,oy=c?sy/c:q.y;if(owner(ox,oy)!==i){ox=q.x;oy=q.y;}
+      const R=[];for(let k=0;k<N;k++){const t=k/N*Math.PI*2,ux=Math.cos(t),uy=Math.sin(t);let r=0;const ds=st/3;
+        while(true){const x=ox+ux*(r+ds),y=oy+uy*(r+ds);if(x<box.x||y<box.y||x>box.x+box.w||y>box.y+box.h||owner(x,y)!==i)break;r+=ds;if(r>4000)break;}
+        R.push(r);}
+      const hard=R.map(r=>Math.max(4,r-gap/2));
+      let sm=hard;for(let k=0;k<3;k++)sm=sm.map((r,j)=>(sm[(j+N-1)%N]+2*r+sm[(j+1)%N])/4);
+      sm=sm.map((r,j)=>Math.min(r,hard[j]+gap*0.15));
+      return{P:sm.map((r,k)=>[ox+Math.cos(k/N*Math.PI*2)*r,oy+Math.sin(k/N*Math.PI*2)*r]),c:[ox,oy]};
+    });
+  }
   function layoutCloud(){
     pruneTopics();
     const words=visibleWords().slice(0,90);
@@ -712,27 +774,33 @@ function startHost(code){
     const max=words[0]?.n||1,min=Math.min(...words.map(w=>w.n),max);
     const groups=new Map([[null,[]]]);for(const t of S.topics)groups.set(t.id,[]);
     for(const w of words)groups.get(topicOfWord(w)??null)?.push(w);
-    const weights=S.topics.map(t=>1+0.6*Math.sqrt(groups.get(t.id).length));if(showNew)weights.push(0.8);
-    const {out,pool}=slots(weights,W,H);
-    zones=[{type:"pool",r:pool}];
+    const free=groups.get(null)||[];
+    // Platzbedarf nach Inhalt: Länge und Größe der Begriffe
+    const content=list=>list.reduce((a,w)=>{const t=max===min?1:Math.sqrt((w.n-min)/(max-min)),z=0.34+0.66*t;return a+z*z*(w.label.length*0.62+0.5);},0);
+    const demand=[...S.topics.map(t=>1.5+content(groups.get(t.id)||[])*1.5)];
+    if(showNew)demand.push(2.2);
+    const poolIdx=demand.length;demand.push(4.5+content(free)*1.5);
+    const gap=Math.max(14,Math.min(W,H)*0.035);
+    const field=arrangeField(demand,poolIdx,{x:4,y:4,w:W-8,h:H-8},gap,[...S.topics.map(t=>t.id),"new","pool"]);
+    const cells=field.map(f=>f.P),shapes=cells;
+    zones=[{type:"pool",P:cells[poolIdx]}];
     const placedAll=new Map(),live=new Set();
-    const area=(list,r,inset,hints,block,gap)=>{const [fx,fy]=Array.isArray(inset)?inset:[inset,inset],ix=fx<1?r.w*fx:fx,iy=fy<1?r.h*fy:fy;return{list,hints,block,gap,rr:{x:r.x+ix,y:r.y+iy,w:Math.max(40,r.w-2*ix),h:Math.max(30,r.h-2*iy)}};};
     const fb=$("addForm").getBoundingClientRect(),cb=cloudEl.getBoundingClientRect();
     const block=[{x:fb.left-cb.left-24,y:fb.top-cb.top-18,w:fb.width+48,h:fb.height+36}];
-    const areas=S.topics.map((t,i)=>area(groups.get(t.id)||[],out[i],[0.14,0.24],S.topicPos,null,[0.5,0.3]));areas.push(area(groups.get(null)||[],pool,0.02,null,block,null));
+    const bbox=P=>{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);const x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y};};
+    const areas=S.topics.map((t,i)=>({list:groups.get(t.id)||[],poly:shapes[i],rr:bbox(shapes[i]),hints:S.topicPos,gap:[0.45,0.35],m:14}));
+    areas.push({list:free,poly:cells[poolIdx],rr:bbox(cells[poolIdx]),block,gap:null,m:2,center:[W/2,H/2]});
     // gemeinsame Grundgröße: überall gleich groß bei gleicher Häufigkeit
-    let base=Math.min(W,H)/6.5;
-    for(const a of areas){if(!a.list.length)continue;while(base>8&&!place(a.list,base,max,min,a.rr,false,a.hints,a.block,a.gap))base*=0.92;}
-    const placedArea=areas.map(a=>{const pl=place(a.list,base,max,min,a.rr,true,a.hints,a.block,a.gap);a.list.forEach((w,i)=>pl[i]&&placedAll.set(w.key,pl[i]));return pl.filter(Boolean);});
-    S.topics.forEach((t,i)=>{const r=out[i],color=TOPIC_COLORS[i%TOPIC_COLORS.length];
-      const rects=placedArea[i];
-      const {P,c}=blobAround(rects,t.id,r,W,H);
-      zones.push({type:"topic",id:t.id,r,P,c});live.add(t.id);
+    let base=Math.min(W,H)/6;
+    for(const a of areas){if(!a.list.length)continue;while(base>8&&!place(a.list,base,max,min,a.rr,false,a.hints,a.block,a.gap,a))base*=0.92;}
+    areas.forEach(a=>{const pl=place(a.list,base,max,min,a.rr,true,a.hints,a.block,a.gap,a);a.list.forEach((w,i)=>pl[i]&&placedAll.set(w.key,pl[i]));});
+    S.topics.forEach((t,i)=>{const P=shapes[i],color=TOPIC_COLORS[i%TOPIC_COLORS.length],r=bbox(P);
+      zones.push({type:"topic",id:t.id,r,P,c:polyCentroid(P)});live.add(t.id);
       const e=shapeEl(t.id,()=>{const p=document.createElementNS(svgNS,"path");p.setAttribute("fill","none");p.setAttribute("stroke-width","4");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-dasharray","12 12");p.dataset.id=t.id;return p;});
       const d=pathOf(P);e.setAttribute("d",d);e.style.d=`path("${d}")`;e.setAttribute("stroke",color);});
-    if(showNew){const r=out[nT],cx=r.x+r.w/2,cy=r.y+r.h/2,rad=Math.max(18,Math.min(r.w*0.16,(r.h-56)/2,50));zones.push({type:"new",r:{x:cx-rad*1.6,y:cy-rad*1.6,w:rad*3.2,h:rad*3.2}});live.add("new");
+    if(showNew){const c=cells[nT],[cx,cy]=field[nT].c,r0=bbox(c),rad=Math.max(18,Math.min(r0.w*0.2,(r0.h-60)/2,46));zones.push({type:"new",r:{x:cx-rad*1.6,y:cy-rad*1.6,w:rad*3.2,h:rad*3.2}});live.add("new");
       const g=shapeEl("new",()=>{const g=document.createElementNS(svgNS,"g");g.setAttribute("class","newtopic");g.dataset.id="new";g.innerHTML=`<circle cx="0" cy="0" fill="none" stroke="#6B5A50" stroke-width="3" stroke-dasharray="8 9" stroke-linecap="round"/><text x="0" text-anchor="middle" font-size="14" fill="#6B5A50" font-family="Open Sans, sans-serif" font-weight="600">Begriff hierher ziehen: neues Thema</text>`;return g;});
-      g.style.transform=`translate(${cx}px,${cy}px)`;g.querySelector("circle").setAttribute("r",rad);g.querySelector("text").setAttribute("y",rad+26);}
+      g.style.transform=`translate(${cx}px,${cy-12}px)`;g.querySelector("circle").setAttribute("r",rad);g.querySelector("text").setAttribute("y",rad+24);}
     for(const[id,e]of shapeEls)if(!live.has(id)){e.remove();shapeEls.delete(id);}
     const keep=new Set();
     words.forEach((w,i)=>{
@@ -748,7 +816,7 @@ function startHost(code){
     for(const [k,n] of nodes)if(!keep.has(k)){n.remove();nodes.delete(k);}
   }
   function setPos(n,p){n.style.left=p.x+"px";n.style.top=p.y+"px";n.style.fontSize=p.size+"px";}
-  function place(words,base,max,min,R,force,hints,block,gap){
+  function place(words,base,max,min,R,force,hints,block,gap,A){
     const rects=block?block.slice():[],out=[];
     for(const w of words){
       const t=max===min?1:Math.sqrt((w.n-min)/(max-min));
@@ -756,11 +824,12 @@ function startHost(code){
       ctx.font=`900 ${size}px brevia, Nunito, "Arial Rounded MT Bold", sans-serif`;
       const ww=Math.ceil(ctx.measureText(w.label).width)+size*0.25,hh=Math.ceil(size*1.08);
       let ok=null;const seed=hash(w.key)%360,ar=Math.max(.6,Math.min(2.2,R.w/R.h));
-      const hint=hints&&w.keys.map(k=>hints[k]).find(Boolean),ox=hint?R.x+Math.min(.85,Math.max(.15,hint[0]))*R.w:R.x+R.w/2,oy=hint?R.y+Math.min(.85,Math.max(.15,hint[1]))*R.h:R.y+R.h/2;
+      const hint=hints&&w.keys.map(k=>hints[k]).find(Boolean),cc=A&&A.poly&&A.poly.length>2?(A.center||polyCentroid(A.poly)):[R.x+R.w/2,R.y+R.h/2],ox=hint?R.x+Math.min(.85,Math.max(.15,hint[0]))*R.w:cc[0],oy=hint?R.y+Math.min(.85,Math.max(.15,hint[1]))*R.h:cc[1];
       for(let i=0;i<2600;i++){
         const a=(seed*Math.PI/180)+i*0.21,r=2.2*Math.sqrt(i)*3.4;
         const x=ox+r*Math.cos(a)*ar-ww/2,y=oy+r*Math.sin(a)-hh/2;
         if(x<R.x||y<R.y||x+ww>R.x+R.w||y+hh>R.y+R.h)continue;
+        if(A&&A.poly&&A.poly.length>2&&!rectInPoly(x,y,ww,hh,A.poly,A.m))continue;
         const gx=gap?size*gap[0]:4,gy=gap?size*gap[1]:0;if(rects.some(q=>x<q.x+q.w+gx&&x+ww+gx>q.x&&y<q.y+q.h+gy&&y+hh+gy>q.y))continue;
         ok={x,y,w:ww,h:hh,size};break;
       }
@@ -773,7 +842,7 @@ function startHost(code){
   function zoneAt(x,y){const b=cloudEl.getBoundingClientRect(),px=x-b.left,py=y-b.top;
     for(const z of zones.slice().reverse()){if(z.type==="pool")continue;const r=z.r;
       if(z.type==="new"){if(Math.hypot(px-(r.x+r.w/2),py-(r.y+r.h/2))<r.w/2)return z;continue;}
-      const P=z.P.map(([u,v])=>[z.c[0]+(u-z.c[0])*1.15,z.c[1]+(v-z.c[1])*1.15]);if(inPoly(px,py,P))return z;}
+      if(inPoly(px,py,z.P))return z;}
     return zones[0];}
   function dragWord(ev,n){
     if(ev.button>0)return;
