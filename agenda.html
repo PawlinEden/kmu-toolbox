@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Agenda Wolke</title>
+<title>Agendafindung · KMU-Meeting-Tools</title>
 <meta name="description" content="Wortwolke und Ranking für eine gemeinsame Agenda. Teil der Netzwerk Toolbox für KMU Meetings.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&family=Open+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://use.typekit.net/tjh6ilw.css">
 <style>
 /* Corporate Design Projektmodul III: Creme Grund, Orange und Rosa, schräge Titelbalken */
 :root{
@@ -15,7 +16,7 @@
   --ink:#2B211C;
   /* Sekundärfarben laut Doku (Corporate Design Seite 28) */
   --orange-hell:#E98661; --rosa-hell:#EA9FC5; --blau:#88C1D8; --lila:#B488BC; --gruen:#CEE1A7; --gruen-text:#46652D; --ink-2:#6B5A50; --white:#FFFFFF; --line:#D9CCB8;
-  --head:"Brevia","Nunito","Arial Rounded MT Bold",system-ui,sans-serif;
+  --head:"brevia","Brevia","Nunito","Arial Rounded MT Bold",system-ui,sans-serif;
   --body:"Open Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
   color-scheme:light;
 }
@@ -261,12 +262,13 @@ body.clean .h-bar:hover{opacity:1}
 @media (max-width:420px){.h-tools{gap:6px}.joinbox{padding:6px;gap:6px}.joinbox .qr{width:54px}.joinbox .code{font-size:1.2rem}.joinbox .label{font-size:.65rem}.timer{min-width:142px;padding:6px 9px}.timer-btn{padding:4px 6px;min-height:32px;min-width:30px}.timer-clock{font-size:1.5rem}.timer-controls{margin-top:4px}.h-title{font-size:1.35rem}}
 
 </style>
+<link rel="stylesheet" href="lib/cd.css">
 </head>
-<body>
+<body style="--tool:var(--lila)">
 
 <!-- ================= START ================= -->
 <section id="start" hidden>
-  <div><div class="bars hero"><span class="bar"><span class="bt">Agenda Wolke</span></span><span class="bar rosa"><span class="bt">Netzwerk Toolbox für KMU Meetings</span></span></div></div>
+  <div><div class="bars hero"><span class="bar"><span class="bt">Agendafindung</span></span><span class="bar rosa"><span class="bt">KMU-Meeting-Tools</span></span></div></div>
   <div class="wrap">
     <p style="margin:0 0 12px"><a class="btn ghost small" href="index.html">← Zurück zur Startseite</a></p>
     <p class="intro">Alle nennen zunächst unabhängig voneinander einen Begriff. In der zweiten Runde entsteht daraus eine gemeinsame Wortwolke. Danach priorisieren alle die Themen für die Agenda. Offene Themen bleiben für das nächste Meeting erhalten.</p>
@@ -384,7 +386,7 @@ body.clean .h-bar:hover{opacity:1}
 <!-- ================= HANDY ================= -->
 <section id="phone" hidden>
   <header class="p-head">
-    <div class="bars"><span class="bar"><span class="bt">Agenda Wolke</span></span><span class="bar rosa"><span class="bt" id="pCode">Runde</span></span></div>
+    <div class="bars"><span class="bar"><span class="bt">Agendafindung</span></span><span class="bar rosa"><span class="bt" id="pCode">Runde</span></span></div>
     <span class="status" id="pStatus"><i></i><span>verbinde…</span></span>
   </header>
   <div class="phone-timer" id="pTimer" hidden><span class="label">Timer</span><span class="timer-value" id="pTimerValue">05:00</span><div class="timer-track" aria-hidden="true"><div class="timer-fill" id="pTimerFill"></div></div><span class="muted" id="pTimerState" style="font-size:.75rem"></span></div>
