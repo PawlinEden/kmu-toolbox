@@ -43,8 +43,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .card{left:var(--x);top:290.8px;width:var(--w);height:345.2px;background:var(--white);text-decoration:none;color:var(--ink);display:block;z-index:1;
   transition:transform .3s cubic-bezier(.3,1.4,.5,1),box-shadow .3s}
 .card .lab{position:absolute;left:0;top:var(--ly);width:var(--lw);height:var(--lh);background:var(--c);clip-path:var(--clip);
-  display:flex;align-items:center;justify-content:center;padding:0 10px;color:var(--white);font-family:var(--head);font-weight:900;font-size:34px;white-space:nowrap}
-.card .lab span{display:block;transform:rotate(-3.7deg);transform-origin:50% 50%;letter-spacing:.01em;line-height:1;padding-bottom:.08em}
+  display:flex;align-items:center;justify-content:flex-start;padding:0 10px 0 28.4px;color:var(--white);font-family:var(--head);font-weight:900;font-size:28px;white-space:nowrap}
+.card .lab span{display:block;transform:rotate(-3.7deg);transform-origin:0 50%;letter-spacing:.01em;line-height:1;padding-bottom:.08em}
 .card p{position:absolute;left:28.4px;top:122.7px;width:var(--pw,250px);margin:0;font-size:17.6px;line-height:25.3px}
 .card .pic{position:absolute;left:var(--px);top:var(--py);width:var(--pwid);height:auto;display:block;pointer-events:none;user-select:none;
   transition:transform .35s cubic-bezier(.3,1.4,.5,1),filter .35s}
@@ -64,7 +64,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
   .stage > *{position:relative}
   .head{width:calc(100% + 32px);margin:0 -16px -4px}
   .card{left:auto;top:auto;width:auto;height:auto;min-height:200px;margin-bottom:18px;padding:84px 120px 22px 22px}
-  .card .lab{font-size:28px;height:58px;width:auto;max-width:92%;padding:0 22px;top:14px}
+  .card .lab{font-size:24px;height:54px;width:auto;max-width:92%;padding:0 22px;top:14px}
   .card p{position:static;width:auto;font-size:16px;line-height:1.5}
   .card .pic{left:auto;right:-8px;top:auto;bottom:-10px;width:calc(var(--pwid) * .55)}
 }
