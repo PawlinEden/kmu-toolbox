@@ -104,7 +104,8 @@ html,body{overflow-x:clip}
 .topic-box{border:3px dashed var(--tc);border-radius:22px;padding:.6rem .8rem .8rem;margin:.6rem 0}
 .topic-name{font-family:var(--head);font-weight:900;color:var(--tc);margin-bottom:.3rem}
 .topics-layer{position:absolute;inset:0;pointer-events:none;overflow:visible}
-.topics-layer path,.topics-layer circle{transition:stroke-width .2s,opacity .2s;opacity:.9}
+.topics-layer path,.topics-layer circle{transition:d .7s cubic-bezier(.2,.8,.2,1),r .5s,stroke-width .2s,opacity .2s;opacity:.9}
+.topics-layer .newtopic{transition:transform .7s cubic-bezier(.2,.8,.2,1)}
 .topics-layer .hot{stroke-width:7;opacity:1}
 .topics-layer .newtopic text{opacity:.75;transition:opacity .3s}
 .cloud.dragmode .topics-layer .newtopic text,.cloud:hover .topics-layer .newtopic text{opacity:1}
@@ -261,7 +262,12 @@ body.clean .h-bar:hover{opacity:1}
 
 /* Begriffssammlung */
 .backlink{display:inline-block;margin-top:2rem;font-weight:600;color:var(--ink)}
-.h-bar .addrow{margin:0;flex:1 1 320px;max-width:560px}
+.nosel,.nosel *{user-select:none!important;-webkit-user-select:none!important}
+.center-add{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;flex-direction:column;align-items:center;gap:10px;margin:0;width:min(250px,40%)}
+.center-add .field{width:100%;min-height:46px;padding:.45em .8em;text-align:center;background:#fff}
+.center-add .btn{min-height:42px}
+.cloud[hidden]~.center-add{top:auto;bottom:0;transform:translateX(-50%);flex-direction:row;width:min(520px,80%)}
+.cloud.dragmode~.center-add{opacity:.25;pointer-events:none}
 .h-bar .addrow .field{min-height:42px;padding:.45em .8em}
 .h-bar .addrow .btn{min-height:42px}
 .btn.on{background:var(--ink);color:var(--white);box-shadow:none}
@@ -331,6 +337,10 @@ body.clean .h-bar:hover{opacity:1}
   <main class="h-main">
     <div class="stage">
       <div class="cloud" id="hCloud"></div>
+    <form class="addrow center-add" id="addForm">
+      <input class="field" id="addWord" maxlength="40" autocomplete="off" placeholder="Genannten Begriff eintragen" aria-label="Genannten Begriff eintragen">
+      <button class="btn" type="submit">Eintragen</button>
+    </form>
       <div class="empty" id="hEmpty"><b>Noch keine Begriffe</b><span>Unten den ersten genannten Begriff eintragen oder den QR Code scannen.</span></div>
       <div class="solo-stage" id="hHidden" hidden>
         <span class="label">Wortwolke verborgen</span>
@@ -342,10 +352,6 @@ body.clean .h-bar:hover{opacity:1}
   </main>
 
   <footer class="h-bar">
-    <form class="addrow" id="addForm">
-      <input class="field" id="addWord" maxlength="40" autocomplete="off" placeholder="Genannten Begriff eintragen" aria-label="Genannten Begriff eintragen">
-      <button class="btn" type="submit">Eintragen</button>
-    </form>
     <span class="wcount" id="hCount"></span>
     <span class="sp"></span>
     <span class="status" id="hStatus"><i></i><span>verbinde…</span></span>
@@ -543,11 +549,11 @@ function showStart(){
 /* ================== Beamer ================== */
 function newState(code){
   return {v:1,code,round:rid(6),broker:0,question:"Welche Begriffe fallen euch ein?",visible:true,perPerson:3,showQr:true,showTimer:true,
-    words:{},hidden:{},separate:{},merged:{},used:{},people:{},receipts:{},topics:[],topicOf:{},timer:newTimer()};
+    words:{},hidden:{},separate:{},merged:{},used:{},people:{},receipts:{},topics:[],topicOf:{},topicPos:{},timer:newTimer()};
 }
 function hydrateState(S,code){
   if(!S||S.code!==code||S.v!==1)return newState(code);
-  for(const k of ["words","hidden","separate","merged","used","people","receipts","topicOf"])S[k]=dict(S[k]);
+  for(const k of ["words","hidden","separate","merged","used","people","receipts","topicOf","topicPos"])S[k]=dict(S[k]);
   S.topics=Array.isArray(S.topics)?S.topics:[];
   for(const w of Object.values(S.words))w.labels=dict(w.labels||{[w.label]:w.n});
   S.timer=S.timer||newTimer();
@@ -641,49 +647,70 @@ function startHost(code){
   function hash(s){let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h;}
   function topicOfWord(w){for(const k of w.keys){const t=S.topicOf[k];if(t&&S.topics.some(x=>x.id===t))return t;}return null;}
   function topicIndex(w){const t=topicOfWord(w);return t?S.topics.findIndex(x=>x.id===t):-1;}
+  function setHint(w,h){for(const k of w.keys){if(h)S.topicPos[k]=h.map(v=>Math.round(v*1000)/1000);else delete S.topicPos[k];}}
   function setTopic(w,tid){for(const k of w.keys){if(tid)S.topicOf[k]=tid;else delete S.topicOf[k];}}
   function pruneTopics(){const used=new Set(visibleWords().map(topicOfWord).filter(Boolean));S.topics=S.topics.filter(t=>used.has(t.id));for(const[k,t]of Object.entries(S.topicOf))if(!S.topics.some(x=>x.id===t))delete S.topicOf[k];}
   // Plätze: abwechselnd links und rechts, Spalten werden gleichmäßig geteilt
-  function slots(n,W,H){
-    const left=[],right=[];for(let i=0;i<n;i++)(i%2?right:left).push(i);
+  function slots(weights,W,H){
+    const n=weights.length,left=[],right=[];for(let i=0;i<n;i++)(i%2?right:left).push(i);
     const colW=W*0.33,pad=Math.min(W,H)*0.02,out=new Array(n);
-    const fill=(arr,x)=>{const h=(H-pad*(arr.length+1))/Math.max(1,arr.length);arr.forEach((idx,j)=>out[idx]={x:x+pad,y:pad+j*(h+pad),w:colW-2*pad,h});};
-    if(!right.length){const cw=W*0.2;fill(left,0);if(left.length)out[left[0]].w=cw-2*pad;return{out,pool:{x:cw,y:0,w:W-2*cw,h:H}};}
-    fill(left,0);fill(right,W-colW);
-    const pool={x:colW,y:0,w:W-2*colW,h:H};
-    return{out,pool};
+    const fill=(arr,x,cw)=>{const tot=arr.reduce((a,i)=>a+weights[i],0)||1,free=H-pad*(arr.length+1);let y=pad;
+      arr.forEach(idx=>{const h=free*weights[idx]/tot;out[idx]={x:x+pad,y,w:cw-2*pad,h};y+=h+pad;});};
+    if(!right.length){const cw=W*0.2;fill(left,0,cw);return{out,pool:{x:cw,y:0,w:W-2*cw,h:H}};}
+    fill(left,0,colW);fill(right,W-colW,colW);
+    return{out,pool:{x:colW,y:0,w:W-2*colW,h:H}};
   }
-  function blobPath(r,seed,pts=10){
-    const cx=r.x+r.w/2,cy=r.y+r.h/2,rx=r.w/2,ry=r.h/2,P=[];
-    for(let i=0;i<pts;i++){const a=i/pts*Math.PI*2,j=0.88+((hash(seed+":"+i)%1000)/1000)*0.09;P.push([cx+Math.cos(a)*rx*j,cy+Math.sin(a)*ry*j]);}
-    let d=`M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
-    for(let i=0;i<pts;i++){const p0=P[(i-1+pts)%pts],p1=P[i],p2=P[(i+1)%pts],p3=P[(i+2)%pts];
+  // Organische Form um die tatsächlich platzierten Begriffe: Stützfunktion der Wortkästen, mit leichter Welle
+  const BLOB_PTS=14;
+  function blobAround(rects,seed,clip){
+    let cx=0,cy=0,a=0;for(const q of rects){const m=q.w*q.h;cx+=(q.x+q.w/2)*m;cy+=(q.y+q.h/2)*m;a+=m;}cx/=a;cy/=a;
+    const pad=14+Math.min(18,Math.max(...rects.map(q=>q.h))*0.2),R=[];
+    for(let i=0;i<BLOB_PTS;i++){const t=i/BLOB_PTS*Math.PI*2,ux=Math.cos(t),uy=Math.sin(t);let m=30;
+      for(const q of rects)for(const[x,y]of[[q.x,q.y],[q.x+q.w,q.y],[q.x,q.y+q.h],[q.x+q.w,q.y+q.h]])m=Math.max(m,(x-cx)*ux+(y-cy)*uy);
+      const wob=((hash(seed+":"+i)%1000)/1000);R.push(m*(0.97+wob*0.12)+pad*(0.7+wob*0.9));}
+    const Rs=R.map((r,i)=>(R[(i+BLOB_PTS-1)%BLOB_PTS]+4*r+R[(i+1)%BLOB_PTS])/6);
+    const P=Rs.map((r,i)=>{const t=i/BLOB_PTS*Math.PI*2;return[Math.min(clip.x+clip.w,Math.max(clip.x,cx+Math.cos(t)*r)),Math.min(clip.y+clip.h,Math.max(clip.y,cy+Math.sin(t)*r))];});
+    return{P,c:[cx,cy]};
+  }
+  function pathOf(P){const n=P.length;let d=`M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+    for(let i=0;i<n;i++){const p0=P[(i-1+n)%n],p1=P[i],p2=P[(i+1)%n],p3=P[(i+2)%n];
       const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
       d+=`C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;}
-    return d+"Z";
-  }
+    return d+"Z";}
+  const shapeEls=new Map();
+  function shapeEl(id,make){let e=shapeEls.get(id);if(!e){e=make();shapeEls.set(id,e);layer.append(e);}return e;}
   function layoutCloud(){
     pruneTopics();
     const words=visibleWords().slice(0,90);
-    $("hEmpty").hidden=words.length>0||!S.visible;
+    $("hEmpty").hidden=true;
     const W=cloudEl.clientWidth,H=cloudEl.clientHeight;if(!W||!H)return;
     layer.setAttribute("viewBox",`0 0 ${W} ${H}`);layer.setAttribute("width",W);layer.setAttribute("height",H);
-    const nT=S.topics.length,showNew=words.length>0,{out,pool}=slots(nT+(showNew?1:0),W,H);
+    const nT=S.topics.length,showNew=words.length>0;
     const max=words[0]?.n||1,min=Math.min(...words.map(w=>w.n),max);
     const groups=new Map([[null,[]]]);for(const t of S.topics)groups.set(t.id,[]);
     for(const w of words)groups.get(topicOfWord(w)??null)?.push(w);
+    const weights=S.topics.map(t=>1+0.45*Math.sqrt(groups.get(t.id).length));if(showNew)weights.push(0.8);
+    const {out,pool}=slots(weights,W,H);
     zones=[{type:"pool",r:pool}];
-    const shapes=[],placedAll=new Map();
-    const fit=(list,r,inset)=>{const rr={x:r.x+r.w*inset,y:r.y+r.h*inset,w:r.w*(1-2*inset),h:r.h*(1-2*inset)};
-      let base=Math.min(W,H)/6.5,placed=null;for(let t=0;t<10&&!placed;t++,base*=0.86)placed=place(list,base,max,min,rr);
-      if(!placed)placed=place(list,base,max,min,rr,true);list.forEach((w,i)=>placed[i]&&placedAll.set(w.key,placed[i]));};
-    S.topics.forEach((t,i)=>{const r=out[i],color=TOPIC_COLORS[i%TOPIC_COLORS.length];zones.push({type:"topic",id:t.id,r});
-      shapes.push(`<path d="${blobPath(r,t.id)}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="12 12"/>`);
-      fit(groups.get(t.id)||[],r,0.17);});
-    if(showNew){const r=out[nT],cx=r.x+r.w/2,cy=r.y+r.h/2,rad=Math.min(r.w,r.h,160)*0.32;zones.push({type:"new",r:{x:cx-rad*1.6,y:cy-rad*1.6,w:rad*3.2,h:rad*3.2}});
-      shapes.push(`<g class="newtopic"><circle cx="${cx}" cy="${cy}" r="${rad}" fill="none" stroke="#6B5A50" stroke-width="3" stroke-dasharray="8 9" stroke-linecap="round"/><text x="${cx}" y="${cy+rad+26}" text-anchor="middle" font-size="14" fill="#6B5A50" font-family="Open Sans, sans-serif" font-weight="600">Begriff hierher ziehen: neues Thema</text></g>`);}
-    layer.innerHTML=shapes.join("");
-    fit(groups.get(null)||[],pool,0.03);
+    const placedAll=new Map(),live=new Set();
+    const area=(list,r,inset,hints,block)=>{const ip=inset<1?Math.min(r.w,r.h)*inset:inset;return{list,hints,block,rr:{x:r.x+ip,y:r.y+ip,w:Math.max(40,r.w-2*ip),h:Math.max(30,r.h-2*ip)}};};
+    const fb=$("addForm").getBoundingClientRect(),cb=cloudEl.getBoundingClientRect();
+    const block=[{x:fb.left-cb.left-24,y:fb.top-cb.top-18,w:fb.width+48,h:fb.height+36}];
+    const areas=S.topics.map((t,i)=>area(groups.get(t.id)||[],out[i],46,S.topicPos));areas.push(area(groups.get(null)||[],pool,0.02,null,block));
+    // gemeinsame Grundgröße: überall gleich groß bei gleicher Häufigkeit
+    let base=Math.min(W,H)/6.5;
+    for(const a of areas){if(!a.list.length)continue;while(base>8&&!place(a.list,base,max,min,a.rr,false,a.hints,a.block))base*=0.92;}
+    const placedArea=areas.map(a=>{const pl=place(a.list,base,max,min,a.rr,true,a.hints,a.block);a.list.forEach((w,i)=>pl[i]&&placedAll.set(w.key,pl[i]));return pl.filter(Boolean);});
+    S.topics.forEach((t,i)=>{const r=out[i],color=TOPIC_COLORS[i%TOPIC_COLORS.length];
+      const rects=placedArea[i];
+      const {P,c}=blobAround(rects.length?rects:[{x:r.x+r.w/2-20,y:r.y+r.h/2-10,w:40,h:20}],t.id,{x:Math.max(4,r.x-6),y:Math.max(4,r.y-6),w:Math.min(W-8,r.w+12),h:Math.min(H-8,r.h+12)});
+      zones.push({type:"topic",id:t.id,r,P,c});live.add(t.id);
+      const e=shapeEl(t.id,()=>{const p=document.createElementNS(svgNS,"path");p.setAttribute("fill","none");p.setAttribute("stroke-width","4");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-dasharray","12 12");p.dataset.id=t.id;return p;});
+      const d=pathOf(P);e.setAttribute("d",d);e.style.d=`path("${d}")`;e.setAttribute("stroke",color);});
+    if(showNew){const r=out[nT],cx=r.x+r.w/2,cy=r.y+r.h/2,rad=Math.max(18,Math.min(r.w*0.16,(r.h-56)/2,50));zones.push({type:"new",r:{x:cx-rad*1.6,y:cy-rad*1.6,w:rad*3.2,h:rad*3.2}});live.add("new");
+      const g=shapeEl("new",()=>{const g=document.createElementNS(svgNS,"g");g.setAttribute("class","newtopic");g.dataset.id="new";g.innerHTML=`<circle cx="0" cy="0" fill="none" stroke="#6B5A50" stroke-width="3" stroke-dasharray="8 9" stroke-linecap="round"/><text x="0" text-anchor="middle" font-size="14" fill="#6B5A50" font-family="Open Sans, sans-serif" font-weight="600">Begriff hierher ziehen: neues Thema</text>`;return g;});
+      g.style.transform=`translate(${cx}px,${cy}px)`;g.querySelector("circle").setAttribute("r",rad);g.querySelector("text").setAttribute("y",rad+26);}
+    for(const[id,e]of shapeEls)if(!live.has(id)){e.remove();shapeEls.delete(id);}
     const keep=new Set();
     words.forEach((w,i)=>{
       const p=placedAll.get(w.key);if(!p)return;keep.add(w.key);
@@ -698,17 +725,18 @@ function startHost(code){
     for(const [k,n] of nodes)if(!keep.has(k)){n.remove();nodes.delete(k);}
   }
   function setPos(n,p){n.style.left=p.x+"px";n.style.top=p.y+"px";n.style.fontSize=p.size+"px";}
-  function place(words,base,max,min,R,force){
-    const rects=[],out=[];
+  function place(words,base,max,min,R,force,hints,block){
+    const rects=block?block.slice():[],out=[];
     for(const w of words){
       const t=max===min?1:Math.sqrt((w.n-min)/(max-min));
       const size=Math.max(12,Math.round(base*(0.34+0.66*t)));
       ctx.font=`900 ${size}px brevia, Nunito, "Arial Rounded MT Bold", sans-serif`;
       const ww=Math.ceil(ctx.measureText(w.label).width)+size*0.25,hh=Math.ceil(size*1.08);
       let ok=null;const seed=hash(w.key)%360,ar=Math.max(.6,Math.min(2.2,R.w/R.h));
+      const hint=hints&&w.keys.map(k=>hints[k]).find(Boolean),ox=hint?R.x+Math.min(.85,Math.max(.15,hint[0]))*R.w:R.x+R.w/2,oy=hint?R.y+Math.min(.85,Math.max(.15,hint[1]))*R.h:R.y+R.h/2;
       for(let i=0;i<2600;i++){
         const a=(seed*Math.PI/180)+i*0.21,r=2.2*Math.sqrt(i)*3.4;
-        const x=R.x+R.w/2+r*Math.cos(a)*ar-ww/2,y=R.y+R.h/2+r*Math.sin(a)-hh/2;
+        const x=ox+r*Math.cos(a)*ar-ww/2,y=oy+r*Math.sin(a)-hh/2;
         if(x<R.x||y<R.y||x+ww>R.x+R.w||y+hh>R.y+R.h)continue;
         if(rects.some(q=>x<q.x+q.w+4&&x+ww+4>q.x&&y<q.y+q.h&&y+hh>q.y))continue;
         ok={x,y,w:ww,h:hh,size};break;
@@ -718,10 +746,11 @@ function startHost(code){
     }
     return out;
   }
+  function inPoly(x,y,P){let o=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)o=!o;}return o;}
   function zoneAt(x,y){const b=cloudEl.getBoundingClientRect(),px=x-b.left,py=y-b.top;
     for(const z of zones.slice().reverse()){if(z.type==="pool")continue;const r=z.r;
       if(z.type==="new"){if(Math.hypot(px-(r.x+r.w/2),py-(r.y+r.h/2))<r.w/2)return z;continue;}
-      const nx=(px-(r.x+r.w/2))/(r.w/2),ny=(py-(r.y+r.h/2))/(r.h/2);if(nx*nx+ny*ny<=1.05)return z;}
+      const P=z.P.map(([u,v])=>[z.c[0]+(u-z.c[0])*1.15,z.c[1]+(v-z.c[1])*1.15]);if(inPoly(px,py,P))return z;}
     return zones[0];}
   function dragWord(ev,n){
     if(ev.button>0)return;
@@ -730,23 +759,24 @@ function startHost(code){
     const mv=e=>{
       const dx=e.clientX-sx,dy=e.clientY-sy;
       if(!moving&&Math.hypot(dx,dy)<8)return;
-      if(!moving){moving=true;n.classList.add("dragging");cloudEl.classList.add("dragmode");}
+      if(!moving){moving=true;n.classList.add("dragging");cloudEl.classList.add("dragmode");document.body.classList.add("nosel");getSelection()?.removeAllRanges();}
       e.preventDefault();n.style.left=(left0+dx)+"px";n.style.top=(top0+dy)+"px";
       const t=under(e);if(t!==target){target?.classList.remove("drop-target");target=t;target?.classList.add("drop-target");}
       zone=t?null:zoneAt(e.clientX,e.clientY);cloudEl.dataset.zone=zone?zone.type+(zone.id?":"+zone.id:""):"";
-      layer.querySelectorAll("path,circle").forEach((p,i)=>p.classList.toggle("hot",!!zone&&((zone.type==="topic"&&zones[i+1]?.id===zone.id)||(zone.type==="new"&&p.tagName==="circle"))));
+      for(const[id,e]of shapeEls){const h=!!zone&&(zone.type==="topic"?zone.id===id:zone.type==="new"&&id==="new");(id==="new"?e.querySelector("circle"):e).classList.toggle("hot",h);}
     };
     const up=e=>{
       window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",up);
       if(!moving)return;
       n.dataset.dragged="1";setTimeout(()=>delete n.dataset.dragged,400);
-      n.classList.remove("dragging");cloudEl.classList.remove("dragmode");target?.classList.remove("drop-target");
+      n.classList.remove("dragging");cloudEl.classList.remove("dragmode");document.body.classList.remove("nosel");layer.querySelectorAll(".hot").forEach(x=>x.classList.remove("hot"));delete cloudEl.dataset.zone;target?.classList.remove("drop-target");
       const w=visibleWords().find(x=>x.keys.includes(n.dataset.key));
       if(e.type==="pointerup"&&w){
         if(target)return mergeWords(n.dataset.key,target.dataset.key);
-        if(zone?.type==="new"){const id=rid(6);S.topics.push({id});setTopic(w,id);changed();toast("Neues Thema gebildet");return;}
-        if(zone?.type==="topic"){if(topicOfWord(w)!==zone.id){setTopic(w,zone.id);changed();}else layoutCloud();return;}
-        if(zone?.type==="pool"&&topicOfWord(w)){setTopic(w,null);changed();return;}
+        const b=cloudEl.getBoundingClientRect(),hint=r=>[(e.clientX-b.left-r.x)/r.w,(e.clientY-b.top-r.y)/r.h];
+        if(zone?.type==="new"){const id=rid(6);S.topics.push({id});setTopic(w,id);setHint(w,null);changed();toast("Neues Thema gebildet");return;}
+        if(zone?.type==="topic"){setTopic(w,zone.id);setHint(w,hint(zone.r));changed();return;}
+        if(zone?.type==="pool"&&topicOfWord(w)){setTopic(w,null);setHint(w,null);changed();return;}
       }
       layoutCloud();
     };
