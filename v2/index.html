@@ -33,7 +33,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .stage{position:absolute;left:50%;top:0;width:1280px;height:800px;container-type:inline-size;transform-origin:50% 0;transform:translateX(-50%) scale(var(--k,1))}
 .stage > *{position:absolute}
 .head{overflow:visible}
-.head{left:0;top:0;width:100%;height:auto;pointer-events:none;transform-origin:0 0;scale:.8}
+.head{position:absolute;left:0;top:0;width:calc(var(--hw,.8) * 100%);height:auto;pointer-events:none;z-index:3;translate:0 -4%}
 /* Kasten, Werkzeuge, Hinweis: gemeinsam kleiner und weiter oben */
 .box,.tools{transform-origin:50% 0;scale:.84;translate:0 -2.6cqw}
 .head text{font-family:var(--head);font-weight:900}
@@ -119,14 +119,15 @@ footer .r{text-align:right}
 </head>
 <body>
 <main>
-  <section class="poster" id="poster"><div class="stage" id="stage">
-    <svg class="head" viewBox="0 0 1280 330" role="img" aria-label="KMU-Meeting-Tools, Netzwerk Großbeerenstraße">
-      <rect x="-2152.67" y="63.8" width="3082.2" height="117.9" fill="#DE5A27" transform="translate(-7.62 27.39) rotate(-4)"/>
+  <section class="poster" id="poster">
+    <svg class="head" id="head" viewBox="0 0 1280 330" role="img" aria-label="KMU-Meeting-Tools, Netzwerk Großbeerenstraße">
+      <rect x="-152.67" y="63.8" width="1082.2" height="117.9" fill="#DE5A27" transform="translate(-7.62 27.39) rotate(-4)"/>
       <text x="0" y="0" fill="#fff" font-size="80" transform="translate(75.93 178.07) rotate(-4)" textLength="800" lengthAdjust="spacingAndGlyphs" id="hT1">KMU-Meeting-Tools</text>
-      <rect x="-2148.13" y="191.89" width="2787.32" height="68.6" fill="#E66FA8" transform="translate(-15.18 17.68) rotate(-4)"/>
+      <rect x="-148.13" y="191.89" width="787.32" height="68.6" fill="#E66FA8" transform="translate(-15.18 17.68) rotate(-4)"/>
       <text x="0" y="0" fill="#fff" font-size="36" transform="translate(74.99 248.21) rotate(-4)" textLength="526" lengthAdjust="spacingAndGlyphs" id="hT2">Netzwerk Großbeerenstraße</text>
       <text x="0" y="0" fill="#DE5A27" font-size="200" transform="translate(979.75 210.32) rotate(14.57)" style="font-family:'Open Sans',sans-serif;font-weight:800">!</text>
     </svg>
+<div class="stage" id="stage">
     <h1 hidden>KMU-Meeting-Tools</h1>
     <button class="box" id="box" type="button" aria-expanded="false" aria-controls="tools" aria-label="Werkzeugkasten öffnen">
       <img class="closed" src="img/closed.webp" alt="" draggable="false">
@@ -179,6 +180,8 @@ footer .r{text-align:right}
     if(narrow){const k=innerWidth/1280;P.style.flex="none";P.style.height=(640*k)+"px";S.style.top="0";S.style.setProperty("--k",k);return;}
     P.style.flex="";P.style.height="";
     const k=Math.max(.3,Math.min(P.clientWidth/1280,P.clientHeight/800));S.style.setProperty("--k",k);
+    // Überschrift: wächst mit der Fensterbreite, höchstens 30 Prozent der Höhe
+    const hw=Math.min(.8,(P.clientHeight*.3)/(P.clientWidth*330/1280));P.style.setProperty("--hw",hw);
     S.style.top=Math.max(0,(P.clientHeight-680*k)/2)+"px";
   }
   addEventListener("resize",fit);fit();if(document.fonts)document.fonts.ready.then(fit);
