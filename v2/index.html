@@ -42,6 +42,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .box{border:0;background:none;padding:0;cursor:pointer;left:0;top:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .box img{pointer-events:auto}
 .is-open .box img{pointer-events:none}
+.is-open .box .open{pointer-events:auto;cursor:pointer}
 .box img{position:absolute;display:block;user-select:none;transition:transform .5s cubic-bezier(.3,1.5,.5,1),opacity .35s}
 .box .closed{left:20.398cqw;top:18.953cqw;width:59.195cqw;transform-origin:50% 85%}
 .box .open{left:16.469cqw;top:25.977cqw;width:66.211cqw;opacity:0;transform:scale(.85) translateY(4cqw);transform-origin:50% 85%}
@@ -52,7 +53,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .is-open .box .closed{opacity:0;transform:scale(1.08) translateY(-1cqw)}
 .is-open .box .open{opacity:1;transform:none}
 .is-open .hint{opacity:0}
-.is-open .box{cursor:default}
+
 
 /* Werkzeuge */
 .tools{left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2}
@@ -193,11 +194,11 @@ footer .r{text-align:right}
   function set(open,instant){
     if(instant)P.classList.add("no-anim");
     P.classList.toggle("is-open",open);P.classList.remove("settled");clearTimeout(set._t);if(open)set._t=setTimeout(()=>P.classList.add("settled"),instant?0:1100);box.setAttribute("aria-expanded",String(open));
-    box.setAttribute("aria-label",open?"Werkzeugkasten (geöffnet)":"Werkzeugkasten öffnen");
+    box.setAttribute("aria-label",open?"Werkzeugkasten schließen":"Werkzeugkasten öffnen");
     links.forEach(a=>a.tabIndex=open?0:-1);ss.set(open);
     if(instant)requestAnimationFrame(()=>requestAnimationFrame(()=>P.classList.remove("no-anim")));
   }
-  box.addEventListener("click",e=>{if(!P.classList.contains("is-open")){set(true);if(e.detail===0)setTimeout(()=>links[0].focus({preventScroll:true}),900);}});
+  box.addEventListener("click",e=>{if(!P.classList.contains("is-open")){set(true);if(e.detail===0)setTimeout(()=>links[0].focus({preventScroll:true}),900);}else{set(false);}});
   document.getElementById("close").addEventListener("click",()=>{set(false);box.focus();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&P.classList.contains("is-open")){set(false);box.focus();}});
   if(new URLSearchParams(location.search).get("local")==="1")for(const a of document.querySelectorAll(".tool,.list a"))a.href+="?local=1";
