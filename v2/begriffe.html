@@ -687,7 +687,12 @@ function startHost(code){
       R.push(e*ws[i]*0.94);need2.push(en*(0.97+(ws[i]-0.8)*0.4));}
     let Rf=R.map((r,i)=>Math.max(r,need2[i]));
     Rf=Rf.map((r,i)=>Math.max(r,(Rf[(i+N-1)%N]+2*r+Rf[(i+1)%N])/4*0.97));
-    const P=Rf.map((r,i)=>{const t=i/N*Math.PI*2;return[Math.min(W-3,Math.max(3,cx+Math.cos(t)*r)),Math.min(H-3,Math.max(3,cy+Math.sin(t)*r))];});
+    // Abstoßen: jede Fläche bleibt in ihrem eigenen Platz, so bleibt zu den Nachbarn immer eine Lücke
+    const g0=12,cl={x:Math.max(4,slot.x+g0),y:Math.max(4,slot.y+g0),r:Math.min(W-4,slot.x+slot.w-g0),b:Math.min(H-4,slot.y+slot.h-g0)};
+    const f=Rf.map((r,i)=>{const t=i/N*Math.PI*2,dx=Math.cos(t)*r,dy=Math.sin(t)*r;let k=1;
+      if(dx>0)k=Math.min(k,(cl.r-cx)/dx);if(dx<0)k=Math.min(k,(cl.x-cx)/dx);if(dy>0)k=Math.min(k,(cl.b-cy)/dy);if(dy<0)k=Math.min(k,(cl.y-cy)/dy);return Math.max(.2,k);});
+    const fe=f.map((k,i)=>Math.min(f[(i+N-1)%N],k,f[(i+1)%N])),fs=fe.map((k,i)=>Math.min(f[i],(fe[(i+N-1)%N]+2*k+fe[(i+1)%N])/4));
+    const P=Rf.map((r,i)=>{const t=i/N*Math.PI*2,rr=r*fs[i]*0.96;return[cx+Math.cos(t)*rr,cy+Math.sin(t)*rr];});
     return{P,c:[cx,cy]};
   }
   function pathOf(P){const n=P.length;let d=`M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
