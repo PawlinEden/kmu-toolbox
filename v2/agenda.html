@@ -100,6 +100,8 @@ body.full .h-bar:hover{opacity:1}
 .cloud{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;align-content:center;gap:clamp(10px,1.6vw,26px) clamp(16px,2.4vw,40px);min-height:52vh;padding:10px 2vw}
 .cq{font-family:var(--head);font-weight:900;line-height:1.08;text-align:center;max-width:min(30ch,90%);transition:font-size .6s cubic-bezier(.2,.8,.2,1),opacity .4s;overflow-wrap:anywhere}
 .cq.c0{color:var(--orange)}.cq.c1{color:var(--rosa)}.cq.c2{color:#3D7C96}.cq.c3{color:#8E5F98}.cq.c4{color:#C8693F}.cq.c5{color:#5E7F3A}
+.cq{cursor:grab;user-select:none;touch-action:none;border-radius:6px;padding:.05em .2em}
+.cq.drop{outline:4px dashed var(--ink);outline-offset:6px}
 .cq small{display:block;font-family:var(--body);font-weight:700;font-size:max(12px,.32em);color:var(--ink-2);margin-top:.2em}
 
 /* Agenda */
@@ -339,8 +341,10 @@ function startHost(code,brokerIdx){
       const sorted=list.slice().sort((a,b)=>a.c-b.c);
       main.replaceChildren(
         el("div",{class:"sum"},el("span",{class:"big",text:String(n)}),el("span",{text:n===1?"Person hat gerankt":"Personen haben gerankt"}),el("span",{class:"muted",text:"Am Handy die Fragen in die gewünschte Reihenfolge bringen und senden. Je mehr Punkte, desto größer die Frage."})),
-        list.length?el("div",{class:"cloud",id:"cloud"},...sorted.map((q,i)=>{const f=n?.9+2.1*(pts[q.id]/max):1.4;return el("div",{class:"cq c"+(i%6),style:`font-size:clamp(1rem,${(f*1.15).toFixed(2)}vw,${(f*1.35).toFixed(2)}rem)`,title:q.note},q.text,n?el("small",{text:`${pts[q.id]} Punkte`}):null);}))
-          :el("div",{class:"empty"},el("b",{text:"Keine Fragen"}),"In Schritt 1 wurden noch keine Fragen gesammelt."));
+        list.length?el("div",{class:"cloud",id:"cloud"},...sorted.map((q,i)=>{const f=n?.9+2.1*(pts[q.id]/max):1.4;return el("div",{class:"cq c"+(i%6),"data-id":q.id,style:`font-size:clamp(1rem,${(f*1.15).toFixed(2)}vw,${(f*1.35).toFixed(2)}rem)`,title:q.note},q.text,n?el("small",{text:`${pts[q.id]} Punkte`}):null);}))
+          :el("div",{class:"empty"},el("b",{text:"Keine Fragen"}),"In Schritt 1 wurden noch keine Fragen gesammelt."),
+        list.length>1?el("p",{class:"muted",style:"text-align:center;font-size:.85rem;margin:8px 0 0",text:"Moderation: Frage auf eine andere ziehen oder anklicken, um ähnliche Themen zusammenzuführen."}):null);
+      const cl=$("cloud");if(cl)cloudDrag(cl);
     }else{
       const{pts}=tally(list,H.rankings);const order=list.slice().sort((a,b)=>pts[b.id]-pts[a.id]||a.c-b.c);
       main.replaceChildren(el("div",{class:"agenda"},...order.map((q,i)=>el("div",{class:"ag"},el("div",{class:"num",text:String(i+1)}),el("div",null,el("h3",{text:q.text}),el("div",{class:"note",text:q.note})),el("div",{class:"pts",text:pts[q.id]+" Punkte"})))));
@@ -365,9 +369,28 @@ function startHost(code,brokerIdx){
     const sel=el("select",{class:"field"},...others.map(x=>el("option",{value:x.id,text:x.text})));
     dialog(el("h3",{text:"Mit welcher Frage zusammenführen?"}),el("p",{class:"muted",text:"„"+q.text+"“ wird ausgeblendet, der Kommentar wird an die gewählte Frage angehängt."}),sel,
       el("div",{class:"end"},el("button",{class:"btn ghost",type:"button",onclick:closeDlg},"Abbrechen"),el("button",{class:"btn",type:"button",onclick:()=>{
-        const target=D.Q[sel.value];if(!target)return;
-        D.put({...target,note:clean(target.note+"\n\nErgänzung: "+q.text+" "+q.note,N_MAX)});D.put({...q,into:target.id});
-        for(const[pid,o]of Object.entries(H.rankings))H.rankings[pid]=o.filter(id=>id!==q.id);saveH();closeDlg();toast("Zusammengeführt");}},"Zusammenführen")));
+        doMerge(q,D.Q[sel.value]);closeDlg();}},"Zusammenführen")));
+  }
+  function doMerge(q,target){
+    if(!target||target.id===q.id)return;
+    D.put({...target,note:clean(target.note+"\n\nErgänzung: "+q.text+" "+q.note,N_MAX)});D.put({...q,into:target.id});
+    // Rankings: die zusammengeführte Frage übernimmt den besseren der beiden Plätze
+    for(const[pid,o]of Object.entries(H.rankings)){const a=o.indexOf(q.id),b=o.indexOf(target.id);let n=o.filter(id=>id!==q.id);
+      if(a>=0&&(b<0||a<b)){n=n.filter(id=>id!==target.id);n.splice(Math.min(a,n.length),0,target.id);}H.rankings[pid]=n;}
+    saveH();publishMeta();toast("Zusammengeführt");
+  }
+  function cloudDrag(cloud){
+    let src=null,ghost=null,sx=0,sy=0,moved=false;
+    cloud.addEventListener("pointerdown",e=>{const t=e.target.closest(".cq");if(!t)return;src=t;sx=e.clientX;sy=e.clientY;moved=false;t.setPointerCapture(e.pointerId);});
+    cloud.addEventListener("pointermove",e=>{if(!src)return;if(!moved&&Math.hypot(e.clientX-sx,e.clientY-sy)<8)return;
+      if(!moved){moved=true;ghost=src.cloneNode(true);ghost.style.cssText+=";position:fixed;pointer-events:none;opacity:.85;z-index:40;margin:0;transform:translate(-50%,-50%) rotate(-3deg)";document.body.append(ghost);src.style.opacity=".3";}
+      ghost.style.left=e.clientX+"px";ghost.style.top=e.clientY+"px";
+      for(const c of cloud.querySelectorAll(".cq"))c.classList.toggle("drop",c!==src&&c===document.elementFromPoint(e.clientX,e.clientY)?.closest(".cq"));});
+    const end=async e=>{if(!src)return;const s=src;src=null;s.style.opacity="";ghost&&ghost.remove();ghost=null;
+      const over=cloud.querySelector(".cq.drop");for(const c of cloud.querySelectorAll(".cq"))c.classList.remove("drop");
+      if(!moved){mergeQ(D.Q[s.dataset.id]);return;}
+      if(over){const a=D.Q[s.dataset.id],b=D.Q[over.dataset.id];if(await confirmBox("Fragen zusammenführen?",`„${a.text}“ wird mit „${b.text}“ zusammengeführt. Die Kommentare werden zusammengelegt, die Punkte zählen für die gemeinsame Frage.`,"Zusammenführen"))doMerge(a,b);}};
+    cloud.addEventListener("pointerup",end);cloud.addEventListener("pointercancel",end);
   }
   function showJoin(){
     const u=url("r",code,D&&D.conn.idx?{b:D.conn.idx}:{}),qr=qrcode(0,"M");qr.addData(u);qr.make();
