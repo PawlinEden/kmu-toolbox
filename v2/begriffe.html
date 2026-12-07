@@ -738,18 +738,26 @@ function startHost(code){
   }
   function rectInPoly(x,y,w,h,P,m){for(const[px,py]of[[x-m,y-m],[x+w+m,y-m],[x-m,y+h+m],[x+w+m,y+h+m],[x+w/2,y-m],[x+w/2,y+h+m],[x-m,y+h/2],[x+w+m,y+h/2]])if(!inPoly(px,py,P))return false;return true;}
   // Gewichtetes Feld: Grenzen werden zu weichen Bögen, Flächen greifen ineinander, mit Lücke dazwischen
-  function arrangeField(demand,fixed,box,gap,seeds){
+  let newSite=null;
+  function arrangeField(demand,fixed,box,gap,seeds,init){
     const n=demand.length,cx=box.x+box.w/2,cy=box.y+box.h/2,tot=demand.reduce((a,b)=>a+b,0);
     const others=[...Array(n).keys()].filter(i=>i!==fixed);
     const S2=demand.map(()=>({x:cx,y:cy,s:1,ph:0}));
-    others.forEach((i,k)=>{const a=Math.PI+(k+0.5)/others.length*Math.PI*2-(others.length===2?Math.PI/2:0);S2[i].x=cx+Math.cos(a)*box.w*0.33;S2[i].y=cy+Math.sin(a)*box.h*0.3;S2[i].ph=hash(seeds[i]||"p")%628/100;});
+    // feste Plätze: bekannte Themen bleiben, wo sie sind; Neues kommt an die freieste Stelle am Rand
+    const placedS=[];
+    others.forEach(i=>{S2[i].ph=hash(seeds[i]||"p")%628/100;const f=init[i];if(f){S2[i].x=box.x+f[0]*box.w;S2[i].y=box.y+f[1]*box.h;placedS.push(S2[i]);}});
+    others.forEach(i=>{if(init[i])return;let best=null,bd=-1;
+      for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=cx+Math.cos(a)*box.w*0.34,y=cy+Math.sin(a)*box.h*0.3;
+        const d=Math.min(Math.hypot((x-cx)*0.8,y-cy)*0.9,...placedS.map(q=>Math.hypot(x-q.x,y-q.y)));const dd=d*(1-0.3*Math.abs(Math.sin(a)));if(dd>bd+1){bd=dd;best=[x,y];}}
+      S2[i].x=best[0];S2[i].y=best[1];placedS.push(S2[i]);});
     const cost=(i,x,y)=>{const q=S2[i],dx=x-q.x,dy=y-q.y,d=Math.hypot(dx,dy*1.15);return d/q.s*(1+0.07*Math.sin(3*Math.atan2(dy,dx)+q.ph));};
     const owner=(x,y)=>{let b=0,bc=Infinity;for(let i=0;i<n;i++){const c=cost(i,x,y);if(c<bc){bc=c;b=i;}}return b;};
     const st=Math.max(6,Math.sqrt(box.w*box.h/9000)),pts=[];for(let y=box.y+st/2;y<box.y+box.h;y+=st)for(let x=box.x+st/2;x<box.x+box.w;x+=st)pts.push([x,y]);
     for(let it=0;it<36;it++){const cnt=new Array(n).fill(0),sx=new Array(n).fill(0),sy=new Array(n).fill(0);
       for(const[x,y]of pts){const o=owner(x,y);cnt[o]++;sx[o]+=x;sy[o]+=y;}
       for(let i=0;i<n;i++){const want=pts.length*demand[i]/tot,have=Math.max(1,cnt[i]);S2[i].s*=Math.pow(want/have,0.3);
-        if(i!==fixed&&cnt[i]){S2[i].x+=(sx[i]/cnt[i]-S2[i].x)*0.5;S2[i].y+=(sy[i]/cnt[i]-S2[i].y)*0.5;}}}
+        }}
+    const sitesOut=S2.map(q=>[(q.x-box.x)/box.w,(q.y-box.y)/box.h]);
     const N=64;
     return S2.map((q,i)=>{
       // Mittelpunkt: Schwerpunkt der eigenen Fläche
@@ -761,7 +769,7 @@ function startHost(code){
       const hard=R.map(r=>Math.max(4,r-gap/2));
       let sm=hard;for(let k=0;k<3;k++)sm=sm.map((r,j)=>(sm[(j+N-1)%N]+2*r+sm[(j+1)%N])/4);
       sm=sm.map((r,j)=>Math.min(r,hard[j]+gap*0.15));
-      return{P:sm.map((r,k)=>[ox+Math.cos(k/N*Math.PI*2)*r,oy+Math.sin(k/N*Math.PI*2)*r]),c:[ox,oy]};
+      return{P:sm.map((r,k)=>[ox+Math.cos(k/N*Math.PI*2)*r,oy+Math.sin(k/N*Math.PI*2)*r]),c:[ox,oy],site:sitesOut[i]};
     });
   }
   function layoutCloud(){
@@ -781,13 +789,19 @@ function startHost(code){
     if(showNew)demand.push(2.2);
     const poolIdx=demand.length;demand.push(4.5+content(free)*1.5);
     const gap=Math.max(14,Math.min(W,H)*0.035);
-    const field=arrangeField(demand,poolIdx,{x:4,y:4,w:W-8,h:H-8},gap,[...S.topics.map(t=>t.id),"new","pool"]);
+    const init=[...S.topics.map(t=>Array.isArray(t.at)?t.at:null)];if(showNew)init.push(null);init.push(null);
+    const field=arrangeField(demand,poolIdx,{x:4,y:4,w:W-8,h:H-8},gap,[...S.topics.map(t=>t.id),"new","pool"],init);
+    S.topics.forEach((t,i)=>{if(!Array.isArray(t.at))t.at=field[i].site.map(v=>Math.round(v*1000)/1000);});
+    newSite=showNew?field[nT].site.map(v=>Math.round(v*1000)/1000):null;
     const cells=field.map(f=>f.P),shapes=cells;
     zones=[{type:"pool",P:cells[poolIdx]}];
     const placedAll=new Map(),live=new Set();
     const fb=$("addForm").getBoundingClientRect(),cb=cloudEl.getBoundingClientRect();
     const block=[{x:fb.left-cb.left-24,y:fb.top-cb.top-18,w:fb.width+48,h:fb.height+36}];
     const bbox=P=>{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);const x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y};};
+    if(showNew){const c=cells[nT],[cx,cy]=field[nT].c,r0=bbox(c),rad=Math.max(22,Math.min(r0.w*0.2,(r0.h-60)/2,46));block.push({x:cx-Math.max(rad,55)-8,y:cy-12-rad-8,w:Math.max(rad,55)*2+16,h:rad*2+50});zones.push({type:"new",r:{x:cx-rad*1.6,y:cy-rad*1.6,w:rad*3.2,h:rad*3.2}});live.add("new");
+      const g=shapeEl("new",()=>{const g=document.createElementNS(svgNS,"g");g.setAttribute("class","newtopic");g.dataset.id="new";g.innerHTML=`<circle cx="0" cy="0" fill="none" stroke="#6B5A50" stroke-width="3" stroke-dasharray="8 9" stroke-linecap="round"/><text x="0" text-anchor="middle" font-size="14" fill="#6B5A50" font-family="Open Sans, sans-serif" font-weight="600">neues Thema</text>`;return g;});
+      g.style.transform=`translate(${cx}px,${cy-12}px)`;g.querySelector("circle").setAttribute("r",rad);g.querySelector("text").setAttribute("y",rad+24);}
     const areas=S.topics.map((t,i)=>({list:groups.get(t.id)||[],poly:shapes[i],rr:bbox(shapes[i]),hints:S.topicPos,gap:[0.45,0.35],m:14}));
     areas.push({list:free,poly:cells[poolIdx],rr:bbox(cells[poolIdx]),block,gap:null,m:2,center:[W/2,H/2]});
     // gemeinsame Grundgröße: überall gleich groß bei gleicher Häufigkeit
@@ -798,9 +812,6 @@ function startHost(code){
       zones.push({type:"topic",id:t.id,r,P,c:polyCentroid(P)});live.add(t.id);
       const e=shapeEl(t.id,()=>{const p=document.createElementNS(svgNS,"path");p.setAttribute("fill","none");p.setAttribute("stroke-width","4");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-dasharray","12 12");p.dataset.id=t.id;return p;});
       const d=pathOf(P);e.setAttribute("d",d);e.style.d=`path("${d}")`;e.setAttribute("stroke",color);});
-    if(showNew){const c=cells[nT],[cx,cy]=field[nT].c,r0=bbox(c),rad=Math.max(18,Math.min(r0.w*0.2,(r0.h-60)/2,46));zones.push({type:"new",r:{x:cx-rad*1.6,y:cy-rad*1.6,w:rad*3.2,h:rad*3.2}});live.add("new");
-      const g=shapeEl("new",()=>{const g=document.createElementNS(svgNS,"g");g.setAttribute("class","newtopic");g.dataset.id="new";g.innerHTML=`<circle cx="0" cy="0" fill="none" stroke="#6B5A50" stroke-width="3" stroke-dasharray="8 9" stroke-linecap="round"/><text x="0" text-anchor="middle" font-size="14" fill="#6B5A50" font-family="Open Sans, sans-serif" font-weight="600">Begriff hierher ziehen: neues Thema</text>`;return g;});
-      g.style.transform=`translate(${cx}px,${cy-12}px)`;g.querySelector("circle").setAttribute("r",rad);g.querySelector("text").setAttribute("y",rad+24);}
     for(const[id,e]of shapeEls)if(!live.has(id)){e.remove();shapeEls.delete(id);}
     const keep=new Set();
     words.forEach((w,i)=>{
@@ -866,7 +877,7 @@ function startHost(code){
       if(e.type==="pointerup"&&w){
         if(target)return mergeWords(n.dataset.key,target.dataset.key);
         const b=cloudEl.getBoundingClientRect(),hint=r=>[(e.clientX-b.left-r.x)/r.w,(e.clientY-b.top-r.y)/r.h];
-        if(zone?.type==="new"){const id=rid(6);S.topics.push({id});setTopic(w,id);setHint(w,null);changed();toast("Neues Thema gebildet");return;}
+        if(zone?.type==="new"){const id=rid(6);S.topics.push(newSite?{id,at:newSite}:{id});setTopic(w,id);setHint(w,null);changed();toast("Neues Thema gebildet");return;}
         if(zone?.type==="topic"){setTopic(w,zone.id);setHint(w,hint(zone.r));changed();return;}
         if(zone?.type==="pool"&&topicOfWord(w)){setTopic(w,null);setHint(w,null);changed();return;}
       }
