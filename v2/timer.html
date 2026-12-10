@@ -647,7 +647,7 @@ function startPhone(code,brokerIdx){
       el("div",{class:"scale phone-scale"},el("div",{class:"scale-bar"}),el("div",{class:"scale-mark",style:`left:${(+st.pos||0)*100}%`})),
       el("div",{class:"muted",style:"text-align:center;font-size:.85rem;margin-top:-4px",text:"So steht die Runde gerade"}),
       el("p",{class:"muted",style:"margin:0",text:"Anonym: Am Beamer sieht man nur die Ampel, keine Namen. Du stehst automatisch auf Grün und kannst jederzeit auf Gelb oder Rot umschalten."}));
-    body.replaceChildren(...kids);tick();
+    body.replaceChildren(...kids.filter(Boolean));tick();
   }
   function tick(){const t=st&&st.timer,e=$("vpTime");if(!t||!e)return;const n=Math.max(0,t.endsAt?Math.ceil((t.endsAt-Date.now())/1000):Math.ceil(t.remaining));e.textContent=fmt(n);}
   render();setInterval(tick,500);setInterval(beat,BEAT);
