@@ -318,7 +318,7 @@ body.veto.full .clock{font-size:clamp(4.5rem,min(18vw,48vh),22rem)}
 .ampel[data-l="g"] .lg{background:#3E9B5A;box-shadow:0 0 34px #3E9B5Acc}
 .ampel-text{font-family:var(--head);font-weight:900;font-size:clamp(1.1rem,2vw,1.7rem);text-align:center;line-height:1.15}
 .scale{position:relative;width:min(220px,100%);margin:6px auto 2px;padding-top:14px}
-.scale-bar{height:14px;border-radius:999px;background:linear-gradient(90deg,#3E9B5A,#F2B233 50%,#D7372A)}
+.scale-bar{height:14px;border-radius:999px;background:linear-gradient(90deg,transparent calc(33% - 1.5px),#fff 0 calc(33% + 1.5px),transparent 0 calc(66% - 1.5px),#fff 0 calc(66% + 1.5px),transparent 0),linear-gradient(90deg,#3E9B5A,#F2B233 49.5%,#D7372A)}
 .scale-mark{position:absolute;top:0;left:0;width:0;height:0;transform:translateX(-50%);border-left:9px solid transparent;border-right:9px solid transparent;border-top:12px solid var(--ink);transition:left .6s cubic-bezier(.2,.8,.2,1)}
 .scale-mark::after{content:"";position:absolute;left:-1.5px;top:-2px;width:3px;height:30px;background:var(--ink);border-radius:2px}
 .phone-scale{width:100%;margin-top:14px}
@@ -541,13 +541,15 @@ function startHost(){
   let conn=null,pubTimer=null;
   const save=()=>store.set("tm:veto",{...V,votes:{}});
   function alive(){const now=Date.now(),out=[];for(const[pid,v]of Object.entries(V.votes))if(now-v.ts<ALIVE)out.push(v);return out;}
-  // Wer nichts aktiv wählt, zählt als grün. Angezeigt wird die Farbe mit den meisten Stimmen (bei Gleichstand die kritischere).
+  // Wer nichts aktiv wählt, zählt als grün. Jede Person i trägt z_i = y_i / x bei (x = Personen im Meeting, y = 0 grün, 0,5 gelb, 1 rot).
+  // Die Summe der z ist der Wert auf der Skala. Ampel: ab 0,33 gelb, ab 0,66 rot (in beide Richtungen).
   function counts(){
     const a=alive(),r=a.filter(v=>v.c==="r").length,y=a.filter(v=>v.c==="y").length;
     const total=Math.max(V.people,a.length),g=Math.max(0,total-r-y);return{g,y,r,total,online:a.length};
   }
-  function level(){const k=counts();if(!k.total)return"g";if(k.r>=k.y&&k.r>=k.g&&k.r>0)return"r";if(k.y>=k.g&&k.y>0)return"y";return"g";}
-  function scalePos(){const k=counts();return k.total?(k.y*0.5+k.r)/k.total:0;}
+  const T_Y=0.33,T_R=0.66;
+  function level(){const z=scalePos();return z>=T_R?"r":z>=T_Y?"y":"g";}
+  function scalePos(){const k=counts();if(!k.total)return 0;const x=k.total;let z=0;for(let i=0;i<k.y;i++)z+=0.5/x;for(let i=0;i<k.r;i++)z+=1/x;return Math.min(1,z);}
   function publicState(){
     if(!V.on)return{v:1,off:true,t:Date.now()};
     const T=TM.T;return{v:1,round:V.round,veto:!!V.veto,level:level(),pos:Math.round(scalePos()*1000)/1000,poll:V.poll?{id:V.poll.id,open:true}:null,timer:{duration:T.duration,remaining:T.remaining,endsAt:T.endsAt},t:Date.now()};
@@ -583,7 +585,7 @@ function startHost(){
     document.body.classList.toggle("veto",V.on);
     $("vetoSide").hidden=!V.on;$("vReset").hidden=$("vThrRow").hidden=$("vAskRow").hidden=!V.on;
     $("vOn").textContent=V.on?"Veto-Ampel ausschalten":"Veto-Ampel einschalten";$("vOn").className=V.on?"btn ghost small":"btn small";
-    $("vHelp").textContent=V.on?"Alle Teilnehmenden zählen erst als grün. Wer möchte, schaltet am Handy auf Gelb oder Rot. Die Ampel zeigt die Farbe mit den meisten Stimmen, die Skala den Durchschnitt.":"Alle können am Handy anonym zeigen, ob es ihnen beim aktuellen Thema reicht. Am Beamer erscheint nur die Ampel, keine Namen.";
+    $("vHelp").textContent=V.on?"Alle Teilnehmenden zählen erst als grün. Wer möchte, schaltet am Handy auf Gelb oder Rot. Die Skala zeigt den Durchschnitt (grün 0, gelb 0,5, rot 1). Ab 0,33 wird die Ampel gelb, ab 0,66 rot.":"Alle können am Handy anonym zeigen, ob es ihnen beim aktuellen Thema reicht. Am Beamer erscheint nur die Ampel, keine Namen.";
     const l=level(),k=counts(),pos=scalePos();
     $("vMark").style.left=(pos*100)+"%";
     $("ampel").dataset.l=l;$("ampel").setAttribute("aria-label","Ampel "+({g:"grün",y:"gelb",r:"rot"})[l]);
