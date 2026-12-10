@@ -329,6 +329,22 @@ body.veto.full .clock{font-size:clamp(4.5rem,min(18vw,48vh),22rem)}
 .joinmini .code{font-family:var(--head);font-weight:900;font-size:clamp(1.3rem,2vw,2rem);letter-spacing:.12em;color:var(--orange);line-height:1}
 .joinmini .url{font-size:.75rem;max-width:18ch;word-break:break-all}
 .pollbox{width:min(760px,100%);background:var(--white);border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;gap:10px}
+.vx,.ampel-x,.jk i{position:relative;display:block}
+.vx{width:110px;height:110px;margin:0 auto}
+.vx::before,.vx::after,.ampel-x::before,.ampel-x::after,.jk i::before,.jk i::after{content:"";position:absolute;left:50%;top:50%;width:118%;height:22%;background:#111;border-radius:6px;transform:translate(-50%,-50%) rotate(45deg)}
+.vx::after,.ampel-x::after,.jk i::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.ampel{position:relative}
+.ampel-x{position:absolute;left:50%;top:50%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);display:none}
+.ampel.veto{background:#fff;box-shadow:inset 0 0 0 5px #111}
+.ampel.veto i{visibility:hidden}
+.ampel.veto .ampel-x{display:block}
+.vetobox{border:4px solid #111}
+.jk{display:flex;align-items:center;gap:14px;width:100%;border:3px solid #111;border-radius:10px;background:#fff;padding:14px 16px;font-size:1.15rem;font-weight:800;cursor:pointer;min-height:68px;text-align:left}
+.jk i{width:34px;height:34px;flex:none}
+.jk small{display:block;font-size:.85rem;font-weight:400;color:var(--ink-2)}
+.jk:disabled{opacity:.45;cursor:default}
+.jk.used:disabled{opacity:1}
+.jk.used{background:#111;color:#fff}.jk.used i::before,.jk.used i::after{background:#fff}.jk.used small{color:#ddd}
 .pollbox h2{font-size:clamp(1.3rem,2.4vw,2rem);text-align:center}
 .pbar{display:grid;grid-template-columns:minmax(9em,auto) 1fr 3em;gap:12px;align-items:center;font-weight:700}
 .pbar .tr{height:22px;background:var(--creme-2);border-radius:999px;overflow:hidden}
@@ -369,6 +385,12 @@ body.veto.full .clock{font-size:clamp(4.5rem,min(18vw,48vh),22rem)}
         <div class="state" id="state" aria-live="polite">Bereit</div>
         <button class="clock" id="clock" type="button" title="Klicken zum Starten oder Anhalten (Leertaste)">05:00</button>
         <div class="track" id="track"><div id="fill"></div></div>
+        <div class="pollbox vetobox" id="vetoBox" hidden>
+          <div class="vx" aria-hidden="true"></div>
+          <h2>Veto! Jemand hat den Joker gezogen.</h2>
+          <p class="muted" style="text-align:center;margin:0">Der Timer ist angehalten. Jede Person hat nur einen Joker.</p>
+          <div class="row"><button class="btn" id="bVetoNext" type="button">Nächstes Thema</button><button class="btn ghost" id="bVetoGo" type="button">Trotzdem weitermachen</button></div>
+        </div>
         <div class="pollbox" id="pollBox" hidden>
           <h2>Zeit um: 5 Minuten weiter oder nächstes Thema?</h2>
           <div class="pbar more"><span>5 Minuten weiter</span><div class="tr"><div id="pMore"></div></div><b id="nMore">0</b></div>
@@ -377,7 +399,7 @@ body.veto.full .clock{font-size:clamp(4.5rem,min(18vw,48vh),22rem)}
         </div>
       </div>
       <aside class="veto-side" id="vetoSide" hidden aria-label="Veto-Ampel">
-        <div class="ampel" id="ampel" data-l="g" role="img" aria-label="Ampel grün"><i class="lr"></i><i class="ly"></i><i class="lg"></i></div>
+        <div class="ampel" id="ampel" data-l="g" role="img" aria-label="Ampel grün"><i class="lr"></i><i class="ly"></i><i class="lg"></i><b class="ampel-x" aria-hidden="true"></b></div>
         <div class="ampel-text" id="ampelText">Weiter so</div>
         <div class="scale" aria-hidden="true"><div class="scale-bar"></div><div class="scale-mark" id="vMark"></div></div>
         <div class="ampel-n" id="ampelN">Noch keine Handys verbunden</div>
@@ -466,7 +488,7 @@ if(!VETO_PHONE)(function(){
   $("bFull").onclick=()=>{const on=!document.body.classList.contains("full");document.body.classList.toggle("full",on);$("bFull").textContent=on?"Vollbild beenden":"Vollbild";try{if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen();}catch(e){}};
   document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&document.body.classList.contains("full")){document.body.classList.remove("full");$("bFull").textContent="Vollbild";}});
   document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea,select"))return;if(e.code==="Space"){e.preventDefault();toggle();}else if(e.key==="r"||e.key==="R")set(T.duration);else if(e.key==="+")$("bPlus").click();else if(e.key==="f"||e.key==="F")$("bFull").click();});
-  window.TM=Object.assign(window.TM||{},{get T(){return T;},set,start,toggle,left});
+  window.TM=Object.assign(window.TM||{},{get T(){return T;},set,start,toggle,left,pause});
   paint();setInterval(paint,250);
 })();
 </script>
@@ -515,7 +537,7 @@ function joinUrl(code,b){const u=new URL(location.href);u.search="";u.hash="";u.
 /* ================== Beamer ================== */
 function startHost(){
   let V=store.get("tm:veto")||{};
-  V={on:!!V.on,code:V.code||null,broker:V.broker|0,people:Math.max(0,V.people|0),ask:V.ask!==false,round:V.round|0||1,votes:{},poll:V.poll||null};
+  V={on:!!V.on,code:V.code||null,broker:V.broker|0,people:Math.max(0,V.people|0),veto:V.veto||null,jokers:V.jokers||{},ask:V.ask!==false,round:V.round|0||1,votes:{},poll:V.poll||null};
   let conn=null,pubTimer=null;
   const save=()=>store.set("tm:veto",{...V,votes:{}});
   function alive(){const now=Date.now(),out=[];for(const[pid,v]of Object.entries(V.votes))if(now-v.ts<ALIVE)out.push(v);return out;}
@@ -528,7 +550,7 @@ function startHost(){
   function scalePos(){const k=counts();return k.total?(k.y*0.5+k.r)/k.total:0;}
   function publicState(){
     if(!V.on)return{v:1,off:true,t:Date.now()};
-    const T=TM.T;return{v:1,round:V.round,level:level(),pos:Math.round(scalePos()*1000)/1000,poll:V.poll?{id:V.poll.id,open:true}:null,timer:{duration:T.duration,remaining:T.remaining,endsAt:T.endsAt},t:Date.now()};
+    const T=TM.T;return{v:1,round:V.round,veto:!!V.veto,level:level(),pos:Math.round(scalePos()*1000)/1000,poll:V.poll?{id:V.poll.id,open:true}:null,timer:{duration:T.duration,remaining:T.remaining,endsAt:T.endsAt},t:Date.now()};
   }
   function publish(){if(conn)conn.pub("state",publicState(),true);}
   function changed(){save();render();clearTimeout(pubTimer);pubTimer=setTimeout(publish,80);}
@@ -539,6 +561,7 @@ function startHost(){
       const c=m.round===V.round&&["g","y","r"].includes(m.c)?m.c:null;
       V.votes[m.pid]={c,ts:Date.now()};render();clearTimeout(pubTimer);pubTimer=setTimeout(publish,150);return;
     }
+    if(m.t==="joker"){if(V.jokers[m.pid])return;V.jokers[m.pid]=1;V.veto={at:Date.now()};if(TM.T.endsAt)TM.pause();changed();return;}
     if(m.t==="poll"&&V.poll&&m.id===V.poll.id&&["more","next"].includes(m.c)){V.poll.v[m.pid]=m.c;if(V.votes[m.pid])V.votes[m.pid].ts=Date.now();save();render();}
   }
   function showJoin(){
@@ -554,7 +577,7 @@ function startHost(){
     }
     publish();render();
   }
-  function turnOff(){V.on=false;V.poll=null;V.votes={};save();publish();render();}
+  function turnOff(){V.on=false;V.poll=null;V.veto=null;V.votes={};V.jokers={};publish();V.code=null;save();render();}
   function resetAmpel(){V.round++;V.votes=Object.fromEntries(Object.entries(V.votes).map(([p,v])=>[p,{c:null,ts:v.ts}]));changed();}
   function render(){
     document.body.classList.toggle("veto",V.on);
@@ -566,7 +589,8 @@ function startHost(){
     $("ampel").dataset.l=l;$("ampel").setAttribute("aria-label","Ampel "+({g:"grün",y:"gelb",r:"rot"})[l]);
     $("ampelText").textContent=LEVEL[l];
     $("ampelN").textContent=k.total?`${k.total} dabei: ${k.g} grün, ${k.y} gelb, ${k.r} rot`+(V.people&&k.online<V.people?` · ${k.online} online`:""):"Noch keine Handys verbunden";
-    $("pollBox").hidden=!(V.on&&V.poll);
+    $("vetoBox").hidden=!(V.on&&V.veto);$("ampel").classList.toggle("veto",!!(V.on&&V.veto));if(V.on&&V.veto){$("ampelText").textContent="Veto!";$("ampel").setAttribute("aria-label","Veto");}
+    $("pollBox").hidden=!(V.on&&V.poll)||!!V.veto;
     if(V.on&&V.poll){
       const vals=Object.values(V.poll.v),more=vals.filter(c=>c==="more").length,next=vals.filter(c=>c==="next").length,max=Math.max(1,more+next);
       $("nMore").textContent=more;$("nNext").textContent=next;$("pMore").style.width=100*more/max+"%";$("pNext").style.width=100*next/max+"%";
@@ -577,6 +601,8 @@ function startHost(){
   $("vPeople").value=V.people||"";
   $("vPeople").oninput=()=>{V.people=Math.max(0,Math.min(999,parseInt($("vPeople").value,10)||0));changed();};
   $("vAsk").checked=V.ask;$("vAsk").onchange=()=>{V.ask=$("vAsk").checked;save();};
+  $("bVetoNext").onclick=()=>{V.veto=null;V.poll=null;TM.set(TM.T.duration);resetAmpel();};
+  $("bVetoGo").onclick=()=>{V.veto=null;changed();};
   $("bMore").onclick=()=>{V.poll=null;TM.set(EXTRA);TM.start();changed();};
   $("bNext").onclick=()=>{const d=V.poll&&V.poll.base||TM.T.duration;V.poll=null;TM.set(d);resetAmpel();};
   TM.onChange=()=>{if(V.on){clearTimeout(pubTimer);pubTimer=setTimeout(publish,80);}};
@@ -596,6 +622,7 @@ function startPhone(code,brokerIdx){
   const send=obj=>{if(conn&&connected)conn.pub("in",{pid,...obj});};
   const beat=()=>{if(st&&!st.off)send({t:"vote",round:st.round,c:mine.round===st.round?mine.c||null:null});};
   function choose(c){mine={...mine,round:st.round,c:c==="g"?null:c};saveMine();beat();render();}
+  function joker(){if(mine.joker||!st||st.off)return;if(!connected){alert("Gerade keine Verbindung. Bitte gleich nochmal versuchen.");return;}if(!confirm("Joker ziehen? Das Thema wird sofort gestoppt. Du hast nur einen Joker."))return;mine={...mine,joker:Date.now()};saveMine();send({t:"joker"});render();}
   function vote(c){mine={...mine,poll:st.poll.id,pc:c};saveMine();send({t:"poll",id:st.poll.id,c});render();}
   function render(){
     const body=$("vpBody");
@@ -612,8 +639,11 @@ function startPhone(code,brokerIdx){
     }
     const c=(mine.round===st.round?mine.c:null)||"g";
     const opt=(k,t,sub)=>el("button",{class:"vbtn "+k+(c===k?" sel":""),type:"button","aria-pressed":String(c===k),onclick:()=>choose(k)},el("i"),el("span",null,t,el("small",{text:sub})),el("span",{class:"ck",text:"✓ deine Wahl"}));
+    const used=!!mine.joker;
     kids.push(el("h2",{class:"p-q",text:"Wie geht es dir mit dem Thema?"}),
       el("div",{class:"vbtns"},opt("r","Reicht mir","Ich möchte zum nächsten Thema"),opt("y","Bald abschließen","Langsam zum Ende kommen"),opt("g","Weiter so","Das Thema ist mir noch wichtig")),
+      el("button",{class:"jk"+(used?" used":""),type:"button",disabled:used,onclick:joker},el("i"),el("span",null,used?"Joker gezogen":"Joker: Veto",el("small",{text:used?"Du hast deinen Joker verbraucht.":"Stoppt das Thema sofort. Nur einmal pro Person."}))),
+      st.veto?el("div",{class:"vcard",style:"border:3px solid #111;text-align:center"},el("b",{text:"Veto! Ein Joker wurde gezogen."})):null,
       el("div",{class:"scale phone-scale"},el("div",{class:"scale-bar"}),el("div",{class:"scale-mark",style:`left:${(+st.pos||0)*100}%`})),
       el("div",{class:"muted",style:"text-align:center;font-size:.85rem;margin-top:-4px",text:"So steht die Runde gerade"}),
       el("p",{class:"muted",style:"margin:0",text:"Anonym: Am Beamer sieht man nur die Ampel, keine Namen. Du stehst automatisch auf Grün und kannst jederzeit auf Gelb oder Rot umschalten."}));
