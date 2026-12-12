@@ -293,7 +293,7 @@ body.clean .h-bar:hover{opacity:1}
 .mp3 .mb.play:hover:not(:disabled){background:var(--orange-dk,#B8441A)}
 .mp3 .mb:active:not(:disabled){transform:scale(.94)}
 .mp3 .mb:disabled{opacity:.35;cursor:default}
-.mp3.running .mb.play:disabled{opacity:1}
+.mp3 .mb.play .i-pause,.mp3.running .mb.play .i-play{display:none}.mp3.running .mb.play .i-pause{display:block;margin-left:0}
 .presets{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
 .presets .label{margin-right:4px}
 .custom{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
@@ -304,7 +304,7 @@ body.full .hide-full{display:none!important}
 body.full #tm .wrap{justify-content:center}
 body.full .clock{font-size:clamp(5rem,min(26vw,60vh),30rem)}
 
-/* ---------- Veto-Ampel ---------- */
+/* ---------- Stimmungsampel ---------- */
 .clock-col{display:flex;flex-direction:column;align-items:center;gap:18px;min-width:0;width:100%}
 body.veto .clock-wrap{flex-direction:row;align-items:center;justify-content:center;gap:clamp(24px,5vw,80px)}
 body.veto .clock-col{flex:1;max-width:1000px}
@@ -378,7 +378,7 @@ body.veto.full .clock{font-size:clamp(4.5rem,min(18vw,48vh),22rem)}
 </head>
 <body style="--tool:var(--gruen)">
 <section id="tm">
-  <div class="topline hide-full"><div class="bars hero"><span class="bar"><span class="bt">Timer</span></span><span class="bar rosa"><span class="bt">Version 2 · mit Veto-Ampel</span></span></div></div>
+  <div class="topline hide-full"><div class="bars hero"><span class="bar"><span class="bt">Timer</span></span><span class="bar rosa"><span class="bt">Version 2 · mit Stimmungsampel</span></span></div></div>
   <div class="wrap">
     <div class="clock-wrap">
       <div class="clock-col">
@@ -391,20 +391,14 @@ body.veto.full .clock{font-size:clamp(4.5rem,min(18vw,48vh),22rem)}
           <p class="muted" style="text-align:center;margin:0">Der Timer ist angehalten. Jede Person hat nur einen Joker.</p>
           <div class="row"><button class="btn" id="bVetoNext" type="button">Nächstes Thema</button><button class="btn ghost" id="bVetoGo" type="button">Trotzdem weitermachen</button></div>
         </div>
-        <div class="pollbox" id="pollBox" hidden>
-          <h2>Zeit um: 5 Minuten weiter oder nächstes Thema?</h2>
-          <div class="pbar more"><span>5 Minuten weiter</span><div class="tr"><div id="pMore"></div></div><b id="nMore">0</b></div>
-          <div class="pbar next"><span>Nächstes Thema</span><div class="tr"><div id="pNext"></div></div><b id="nNext">0</b></div>
-          <div class="row"><button class="btn" id="bMore" type="button">5 Minuten weiter</button><button class="btn ghost" id="bNext" type="button">Nächstes Thema</button></div>
-        </div>
       </div>
-      <aside class="veto-side" id="vetoSide" hidden aria-label="Veto-Ampel">
+      <aside class="veto-side" id="vetoSide" hidden aria-label="Stimmungsampel">
         <div class="ampel" id="ampel" data-l="g" role="img" aria-label="Ampel grün"><i class="lr"></i><i class="ly"></i><i class="lg"></i><b class="ampel-x" aria-hidden="true"></b></div>
         <div class="ampel-text" id="ampelText">Weiter so</div>
         <div class="scale" aria-hidden="true"><div class="scale-bar"></div><div class="scale-mark" id="vMark"></div></div>
         <div class="ampel-n" id="ampelN">Noch keine Handys verbunden</div>
         <div class="joinmini">
-          <div class="qr" id="vQr" aria-label="QR Code für die Veto-Ampel"></div>
+          <div class="qr" id="vQr" aria-label="QR Code für die Stimmungsampel"></div>
           <div><div class="label">Ampel am Handy</div><div class="code" id="vCode">·····</div><div class="url" id="vUrl"></div></div>
         </div>
         <div class="status" id="vStatus"><i></i><span>verbinde…</span></div>
@@ -412,8 +406,7 @@ body.veto.full .clock{font-size:clamp(4.5rem,min(18vw,48vh),22rem)}
     </div>
     <div class="ctrl">
       <div class="mp3" role="group" aria-label="Timer steuern">
-        <button class="mb play" id="bStart" type="button" title="Start" aria-label="Timer starten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button>
-        <button class="mb" id="bStop" type="button" title="Stopp" aria-label="Timer anhalten" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+        <button class="mb play" id="bStart" type="button" title="Start / Pause" aria-label="Timer starten oder pausieren"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg></button>
         <button class="mb plus" id="bPlus" type="button" title="Eine Minute dazu" aria-label="Eine Minute hinzufügen">+1</button>
         <button class="mb" id="bReset" type="button" title="Zurücksetzen" aria-label="Timer zurücksetzen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1-7.75 10h2.08A6 6 0 1 0 12 6v3L7.5 5 12 1z"/></svg></button>
       </div>
@@ -430,18 +423,18 @@ body.veto.full .clock{font-size:clamp(4.5rem,min(18vw,48vh),22rem)}
     </form>
     <label class="custom hide-full" style="font-weight:600;gap:8px"><input type="checkbox" id="cSound" checked style="width:20px;height:20px;accent-color:var(--orange)"> Signalton bei Ablauf</label>
     <fieldset class="veto-ctrl hide-full" id="vetoCtrl">
-      <legend>Veto-Ampel</legend>
-      <button class="btn small" id="vOn" type="button">Veto-Ampel einschalten</button>
+      <legend>Stimmungsampel</legend>
+      <button class="btn small" id="vOn" type="button">Stimmungsampel einschalten</button>
       <button class="btn ghost small" id="vReset" type="button" hidden>Ampel zurücksetzen</button>
       <label id="vThrRow" hidden>Teilnehmende <input class="field" id="vPeople" type="number" min="0" max="999" placeholder="Anzahl" style="width:6.5em;min-height:40px;padding:.3em .6em"></label>
-      <label id="vAskRow" hidden><input type="checkbox" id="vAsk" checked> Bei Ablauf fragen: 5 Minuten weiter oder nächstes Thema?</label>
+      <label id="vJokerRow" hidden><input type="checkbox" id="vJoker"> Joker erlauben (schwarzes X, einmal pro Handy)</label>
       <p class="muted" id="vHelp" style="margin:0;flex-basis:100%;text-align:center;font-size:.9rem"></p>
     </fieldset>
     <p class="hide-full" style="text-align:center;margin:0"><a class="btn ghost small" href="../index.html">⌂ Zur Startseite</a></p>
   </div>
 </section>
 <section id="vp" hidden>
-  <div class="p-head"><div class="bars"><span class="bar"><span class="bt">Veto-Ampel</span></span><span class="bar rosa"><span class="bt">KMU-Meeting-Tools</span></span></div><div class="status" id="vpStatus"><i></i><span>verbinde…</span></div></div>
+  <div class="p-head"><div class="bars"><span class="bar"><span class="bt">Stimmungsampel</span></span><span class="bar rosa"><span class="bt">KMU-Meeting-Tools</span></span></div><div class="status" id="vpStatus"><i></i><span>verbinde…</span></div></div>
   <div class="p-body" id="vpBody"></div>
 </section>
 <script src="../lib/qrcode.js"></script>
@@ -475,13 +468,13 @@ if(!VETO_PHONE)(function(){
     $("track").classList.toggle("done",done);
     $("fill").style.width=Math.min(100,100*n/Math.max(1,T.duration))+"%";
     $("state").textContent=done?"Zeit um":run?"Läuft":n<T.duration?"Pausiert":"Bereit";
-    $("bStart").disabled=run;$("bStop").disabled=!run;$("bStart").closest(".mp3").classList.toggle("running",run);
+    $("bStart").closest(".mp3").classList.toggle("running",run);
     $("bStart").title=done?"Neu starten":n<T.duration?"Weiter":"Start";$("bStart").setAttribute("aria-label","Timer "+(done?"neu starten":n<T.duration?"fortsetzen":"starten"));
     document.title=(run||done?fmt(n)+" · ":"")+"Timer · KMU-Meeting-Tools";
     for(const b of document.querySelectorAll("[data-min]"))b.classList.toggle("on",+b.dataset.min*60===T.duration);
   }
   for(const m of PRESETS){const b=document.createElement("button");b.type="button";b.className="btn ghost small";b.dataset.min=m;b.textContent=m+" min";b.onclick=()=>set(m*60);$("presets").append(b);}
-  $("bStart").onclick=()=>{if(!T.endsAt)left()<=0?(set(T.duration),start()):start();};$("bStop").onclick=()=>{if(T.endsAt)pause();};$("clock").onclick=toggle;
+  $("bStart").onclick=()=>{if(T.endsAt)pause();else left()<=0?(set(T.duration),start()):start();};$("clock").onclick=toggle;
   $("bPlus").onclick=()=>{const n=left(),add=Math.min(60,5999-n);if(!add)return;T.duration=Math.min(5999,Math.max(T.duration,n+add));if(T.endsAt)T.endsAt+=add*1000;else T.remaining=n+add;beeped=false;save();paint();};
   $("bReset").onclick=()=>set(T.duration);
   $("customForm").onsubmit=e=>{e.preventDefault();const d=Math.min(5999,Math.max(0,(parseInt($("cMin").value,10)||0)*60+(parseInt($("cSec").value,10)||0)));if(d>0)set(d);};
@@ -494,7 +487,7 @@ if(!VETO_PHONE)(function(){
 </script>
 <script>
 "use strict";
-/* ================== Veto-Ampel ==================
+/* ================== Stimmungsampel ==================
    Handys verbinden sich per QR Code über einen öffentlichen MQTT Server (wie Agendafindung und Begriffssammlung).
    "state" kommt vom Beamer, "in" von den Handys. Der Beamer zeigt nur die Ampel und Summen, nie wer was gewählt hat. */
 (function(){
@@ -537,7 +530,7 @@ function joinUrl(code,b){const u=new URL(location.href);u.search="";u.hash="";u.
 /* ================== Beamer ================== */
 function startHost(){
   let V=store.get("tm:veto")||{};
-  V={on:!!V.on,code:V.code||null,broker:V.broker|0,people:Math.max(0,V.people|0),veto:V.veto||null,jokers:V.jokers||{},ask:V.ask!==false,round:V.round|0||1,votes:{},poll:V.poll||null};
+  V={on:!!V.on,code:V.code||null,broker:V.broker|0,people:Math.max(0,V.people|0),veto:V.veto||null,jokers:V.jokers||{},joker:!!V.joker,round:V.round|0||1,votes:{}};
   let conn=null,pubTimer=null;
   const save=()=>store.set("tm:veto",{...V,votes:{}});
   function alive(){const now=Date.now(),out=[];for(const[pid,v]of Object.entries(V.votes))if(now-v.ts<ALIVE)out.push(v);return out;}
@@ -552,7 +545,7 @@ function startHost(){
   function scalePos(){const k=counts();if(!k.total)return 0;const x=k.total;let z=0;for(let i=0;i<k.y;i++)z+=0.5/x;for(let i=0;i<k.r;i++)z+=1/x;return Math.min(1,z);}
   function publicState(){
     if(!V.on)return{v:1,off:true,t:Date.now()};
-    const T=TM.T;return{v:1,round:V.round,veto:!!V.veto,level:level(),pos:Math.round(scalePos()*1000)/1000,poll:V.poll?{id:V.poll.id,open:true}:null,timer:{duration:T.duration,remaining:T.remaining,endsAt:T.endsAt},t:Date.now()};
+    const T=TM.T;return{v:1,round:V.round,veto:!!V.veto,joker:V.joker,level:level(),pos:Math.round(scalePos()*1000)/1000,timer:{duration:T.duration,remaining:T.remaining,endsAt:T.endsAt},t:Date.now()};
   }
   function publish(){if(conn)conn.pub("state",publicState(),true);}
   function changed(){save();render();clearTimeout(pubTimer);pubTimer=setTimeout(publish,80);}
@@ -563,8 +556,7 @@ function startHost(){
       const c=m.round===V.round&&["g","y","r"].includes(m.c)?m.c:null;
       V.votes[m.pid]={c,ts:Date.now()};render();clearTimeout(pubTimer);pubTimer=setTimeout(publish,150);return;
     }
-    if(m.t==="joker"){if(V.jokers[m.pid])return;V.jokers[m.pid]=1;V.veto={at:Date.now()};if(TM.T.endsAt)TM.pause();changed();return;}
-    if(m.t==="poll"&&V.poll&&m.id===V.poll.id&&["more","next"].includes(m.c)){V.poll.v[m.pid]=m.c;if(V.votes[m.pid])V.votes[m.pid].ts=Date.now();save();render();}
+    if(m.t==="joker"){if(!V.joker||V.jokers[m.pid])return;V.jokers[m.pid]=1;V.veto={at:Date.now()};if(TM.T.endsAt)TM.pause();changed();return;}
   }
   function showJoin(){
     const url=joinUrl(V.code,V.broker),qr=qrcode(0,"M");qr.addData(url);qr.make();
@@ -579,12 +571,12 @@ function startHost(){
     }
     publish();render();
   }
-  function turnOff(){V.on=false;V.poll=null;V.veto=null;V.votes={};V.jokers={};publish();V.code=null;save();render();}
+  function turnOff(){V.on=false;V.veto=null;V.votes={};V.jokers={};publish();V.code=null;save();render();}
   function resetAmpel(){V.round++;V.votes=Object.fromEntries(Object.entries(V.votes).map(([p,v])=>[p,{c:null,ts:v.ts}]));changed();}
   function render(){
     document.body.classList.toggle("veto",V.on);
-    $("vetoSide").hidden=!V.on;$("vReset").hidden=$("vThrRow").hidden=$("vAskRow").hidden=!V.on;
-    $("vOn").textContent=V.on?"Veto-Ampel ausschalten":"Veto-Ampel einschalten";$("vOn").className=V.on?"btn ghost small":"btn small";
+    $("vetoSide").hidden=!V.on;$("vReset").hidden=$("vThrRow").hidden=$("vJokerRow").hidden=!V.on;
+    $("vOn").textContent=V.on?"Stimmungsampel ausschalten":"Stimmungsampel einschalten";$("vOn").className=V.on?"btn ghost small":"btn small";
     $("vHelp").textContent=V.on?"Alle Teilnehmenden zählen erst als grün. Wer möchte, schaltet am Handy auf Gelb oder Rot. Die Skala zeigt den Durchschnitt (grün 0, gelb 0,5, rot 1). Ab 0,33 wird die Ampel gelb, ab 0,66 rot.":"Alle können am Handy anonym zeigen, ob es ihnen beim aktuellen Thema reicht. Am Beamer erscheint nur die Ampel, keine Namen.";
     const l=level(),k=counts(),pos=scalePos();
     $("vMark").style.left=(pos*100)+"%";
@@ -592,23 +584,15 @@ function startHost(){
     $("ampelText").textContent=LEVEL[l];
     $("ampelN").textContent=k.total?`${k.total} dabei: ${k.g} grün, ${k.y} gelb, ${k.r} rot`+(V.people&&k.online<V.people?` · ${k.online} online`:""):"Noch keine Handys verbunden";
     $("vetoBox").hidden=!(V.on&&V.veto);$("ampel").classList.toggle("veto",!!(V.on&&V.veto));if(V.on&&V.veto){$("ampelText").textContent="Veto!";$("ampel").setAttribute("aria-label","Veto");}
-    $("pollBox").hidden=!(V.on&&V.poll)||!!V.veto;
-    if(V.on&&V.poll){
-      const vals=Object.values(V.poll.v),more=vals.filter(c=>c==="more").length,next=vals.filter(c=>c==="next").length,max=Math.max(1,more+next);
-      $("nMore").textContent=more;$("nNext").textContent=next;$("pMore").style.width=100*more/max+"%";$("pNext").style.width=100*next/max+"%";
-    }
   }
   $("vOn").onclick=()=>V.on?turnOff():turnOn();
   $("vReset").onclick=resetAmpel;
   $("vPeople").value=V.people||"";
   $("vPeople").oninput=()=>{V.people=Math.max(0,Math.min(999,parseInt($("vPeople").value,10)||0));changed();};
-  $("vAsk").checked=V.ask;$("vAsk").onchange=()=>{V.ask=$("vAsk").checked;save();};
-  $("bVetoNext").onclick=()=>{V.veto=null;V.poll=null;TM.set(TM.T.duration);resetAmpel();};
+  $("vJoker").checked=V.joker;$("vJoker").onchange=()=>{V.joker=$("vJoker").checked;if(!V.joker)V.veto=null;changed();};
+  $("bVetoNext").onclick=()=>{V.veto=null;TM.set(TM.T.duration);resetAmpel();};
   $("bVetoGo").onclick=()=>{V.veto=null;changed();};
-  $("bMore").onclick=()=>{V.poll=null;TM.set(EXTRA);TM.start();changed();};
-  $("bNext").onclick=()=>{const d=V.poll&&V.poll.base||TM.T.duration;V.poll=null;TM.set(d);resetAmpel();};
   TM.onChange=()=>{if(V.on){clearTimeout(pubTimer);pubTimer=setTimeout(publish,80);}};
-  TM.onExpire=()=>{if(V.on&&V.ask){V.poll={id:rid(6),v:{},base:TM.T.duration};changed();}};
   if(V.on)turnOn();else render();
   setInterval(render,1000);
 }
@@ -625,26 +609,18 @@ function startPhone(code,brokerIdx){
   const beat=()=>{if(st&&!st.off)send({t:"vote",round:st.round,c:mine.round===st.round?mine.c||null:null});};
   function choose(c){mine={...mine,round:st.round,c:c==="g"?null:c};saveMine();beat();render();}
   function joker(){if(mine.joker||!st||st.off)return;if(!connected){alert("Gerade keine Verbindung. Bitte gleich nochmal versuchen.");return;}if(!confirm("Joker ziehen? Das Thema wird sofort gestoppt. Du hast nur einen Joker."))return;mine={...mine,joker:Date.now()};saveMine();send({t:"joker"});render();}
-  function vote(c){mine={...mine,poll:st.poll.id,pc:c};saveMine();send({t:"poll",id:st.poll.id,c});render();}
   function render(){
     const body=$("vpBody");
     if(!st){body.replaceChildren(el("div",{class:"wait"},el("b",{text:"Einen Moment"}),"Verbindung zum Beamer wird aufgebaut."));return;}
-    if(st.off){body.replaceChildren(el("div",{class:"wait"},el("b",{text:"Die Veto-Ampel ist gerade aus"}),"Sobald die Moderation sie einschaltet, kannst du hier abstimmen."));return;}
+    if(st.off){body.replaceChildren(el("div",{class:"wait"},el("b",{text:"Die Stimmungsampel ist gerade aus"}),"Sobald die Moderation sie einschaltet, kannst du hier abstimmen."));return;}
     const kids=[];
     if(st.timer){kids.push(el("div",{class:"muted",style:"display:flex;justify-content:space-between;align-items:center"},el("span",{text:"Timer"}),el("span",{class:"ptime",id:"vpTime",text:"--:--"})));}
-    if(st.poll){
-      const picked=mine.poll===st.poll.id?mine.pc:null;
-      const b=(c,t,cls)=>el("button",{class:"btn "+cls+(picked===c?" picked":""),type:"button",onclick:()=>vote(c)},(picked===c?"✓ ":"")+t);
-      kids.push(el("div",{class:"vcard"},el("h2",{text:"Die Zeit ist um. 5 Minuten weiter oder nächstes Thema?"}),
-        el("div",{class:"row"},b("more","5 Minuten weiter",""),b("next","Nächstes Thema","ghost")),
-        el("div",{class:"muted",style:"font-size:.9rem",text:picked?"Danke! Du kannst deine Stimme noch ändern.":"Anonym, am Beamer erscheinen nur die Summen."})));
-    }
     const c=(mine.round===st.round?mine.c:null)||"g";
     const opt=(k,t,sub)=>el("button",{class:"vbtn "+k+(c===k?" sel":""),type:"button","aria-pressed":String(c===k),onclick:()=>choose(k)},el("i"),el("span",null,t,el("small",{text:sub})),el("span",{class:"ck",text:"✓ deine Wahl"}));
     const used=!!mine.joker;
     kids.push(el("h2",{class:"p-q",text:"Wie geht es dir mit dem Thema?"}),
       el("div",{class:"vbtns"},opt("r","Reicht mir","Ich möchte zum nächsten Thema"),opt("y","Bald abschließen","Langsam zum Ende kommen"),opt("g","Weiter so","Das Thema ist mir noch wichtig")),
-      el("button",{class:"jk"+(used?" used":""),type:"button",disabled:used,onclick:joker},el("i"),el("span",null,used?"Joker gezogen":"Joker: Veto",el("small",{text:used?"Du hast deinen Joker verbraucht.":"Stoppt das Thema sofort. Nur einmal pro Person."}))),
+      !st.joker?null:el("button",{class:"jk"+(used?" used":""),type:"button",disabled:used,onclick:joker},el("i"),el("span",null,used?"Joker gezogen":"Joker: Veto",el("small",{text:used?"Du hast deinen Joker verbraucht.":"Stoppt das Thema sofort. Nur einmal pro Person."}))),
       st.veto?el("div",{class:"vcard",style:"border:3px solid #111;text-align:center"},el("b",{text:"Veto! Ein Joker wurde gezogen."})):null,
       el("div",{class:"scale phone-scale"},el("div",{class:"scale-bar"}),el("div",{class:"scale-mark",style:`left:${(+st.pos||0)*100}%`})),
       el("div",{class:"muted",style:"text-align:center;font-size:.85rem;margin-top:-4px",text:"So steht die Runde gerade"}),

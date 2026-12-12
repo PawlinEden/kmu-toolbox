@@ -221,7 +221,7 @@ body.clean .h-bar:hover{opacity:1}
 .mp3 .timer-btn.play:hover:not(:disabled){background:var(--orange)}
 .mp3 .timer-btn:active:not(:disabled){transform:scale(.94)}
 .mp3 .timer-btn:disabled{opacity:.35;cursor:default}
-.mp3.running .timer-btn.play:disabled{opacity:1;background:var(--orange-dk)}
+.mp3 .timer-btn.play .i-pause,.mp3.running .timer-btn.play .i-play{display:none}.mp3.running .timer-btn.play .i-pause{display:block;margin-left:0}
 .timer-track{height:4px;background:var(--creme-2);border-radius:999px;overflow:hidden;margin-top:6px}
 .timer-fill{height:100%;background:var(--orange-dk);width:100%;transition:width .25s linear}
 .timer.expired .timer-clock,.phone-timer.expired .timer-value{color:var(--orange-dk)}
@@ -314,8 +314,7 @@ body.clean .h-bar:hover{opacity:1}
         <button type="button" class="timer-clock" id="timerEdit" aria-label="Timerdauer einstellen" title="Timerdauer einstellen">05:00</button>
         <div class="timer-track" aria-hidden="true"><div class="timer-fill" id="hTimerFill"></div></div>
         <div class="timer-controls mp3">
-          <button type="button" class="timer-btn play" id="timerToggle" title="Start" aria-label="Timer starten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button>
-          <button type="button" class="timer-btn" id="timerStop" title="Stopp" aria-label="Timer anhalten" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+          <button type="button" class="timer-btn play" id="timerToggle" title="Start / Pause" aria-label="Timer starten oder pausieren"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg></button>
           <button type="button" class="timer-btn plus" id="timerPlus" title="Eine Minute hinzufügen" aria-label="Eine Minute hinzufügen">+1</button>
           <button type="button" class="timer-btn" id="timerReset" title="Zurücksetzen" aria-label="Timer zurücksetzen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1-7.75 10h2.08A6 6 0 1 0 12 6v3L7.5 5 12 1z"/></svg></button>
         </div>
@@ -553,7 +552,7 @@ function timerView(t,prefix){
   $(prefix+"TimerState").textContent=n===0?"Zeit um":running?"Läuft":n===t.duration?"Bereit":"Pausiert";
   $(prefix+"TimerFill").style.width=Math.min(100,Math.max(0,100*n/Math.max(1,t.duration)))+"%";
   $(prefix+"Timer").classList.toggle("expired",n===0);
-  if(prefix==="h") {$("timerToggle").disabled=running;$("timerStop").disabled=!running;$("timerToggle").closest(".timer-controls").classList.toggle("running",running);}
+  if(prefix==="h") {$("timerToggle").closest(".timer-controls").classList.toggle("running",running);}
 }
 function el(tag, attrs, ...kids){
   const e = document.createElement(tag);
@@ -965,7 +964,6 @@ function startHost(code){
     if(S.timer.endsAt&&n>0)setTimer({...S.timer,remaining:n,endsAt:null});
     else {const remaining=n||S.timer.duration;setTimer({...S.timer,remaining,endsAt:Date.now()+remaining*1000});}
   };
-  $("timerStop").onclick=()=>{const n=timerRemaining(S.timer);if(S.timer.endsAt&&n>0)setTimer({...S.timer,remaining:n,endsAt:null});};
   $("timerPlus").onclick=()=>{
     const n=timerRemaining(S.timer),add=Math.min(60,5999-n);if(!add)return;
     setTimer({duration:Math.min(5999,S.timer.duration+add),remaining:n+add,endsAt:S.timer.endsAt&&n>0?S.timer.endsAt+add*1000:null});
@@ -1237,5 +1235,6 @@ boot();
   addEventListener("resize",()=>{clearTimeout(all._t);all._t=setTimeout(all,120);});
 })();
 </script>
+<script src="lib/timer-gross.js"></script>
 </body>
 </html>
