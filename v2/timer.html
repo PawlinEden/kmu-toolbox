@@ -474,16 +474,16 @@ body.full .amp-stage .ampel i{width:clamp(80px,20vh,200px)}
       <label id="vJokerRow" hidden><input type="checkbox" id="vJoker"> Joker erlauben (schwarzes X, einmal pro Handy)</label>
       <p class="muted" id="vHelp" style="margin:0;flex-basis:100%;text-align:center;font-size:.9rem"></p>
     </fieldset>
-    <div class="presets hide-full" id="presets">
+    <div class="presets hide-full" id="presets" hidden>
       <span class="label">Dauer</span>
     </div>
-    <form class="custom hide-full" id="customForm">
+    <form class="custom hide-full" id="customForm" hidden>
       <label class="label" for="cMin">Eigene Dauer</label>
       <input class="field" id="cMin" type="number" min="0" max="99" value="5" aria-label="Minuten"> <span>min</span>
       <input class="field" id="cSec" type="number" min="0" max="59" value="0" aria-label="Sekunden"> <span>s</span>
       <button class="btn ghost small" type="submit">Übernehmen</button>
     </form>
-    <label class="custom hide-full" style="font-weight:600;gap:8px"><input type="checkbox" id="cSound" checked style="width:20px;height:20px;accent-color:var(--orange)"> Signalton bei Ablauf</label>
+    <label class="custom hide-full" hidden style="font-weight:600;gap:8px"><input type="checkbox" id="cSound" checked style="width:20px;height:20px;accent-color:var(--orange)"> Signalton bei Ablauf</label>
     <p style="text-align:center;margin:0"><a class="btn ghost small" href="../index.html">⌂ Zur Startseite</a></p>
   </div>
   <button class="btn ghost small tm-full" id="bFull" type="button">Vollbild</button>
