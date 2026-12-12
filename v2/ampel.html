@@ -678,8 +678,6 @@ function startPhone(code,brokerIdx){
       el("div",{class:"vbtns"},opt("r","Reicht mir","Ich möchte zum nächsten Thema"),opt("y","Bald abschließen","Langsam zum Ende kommen"),opt("g","Weiter so","Das Thema ist mir noch wichtig")),
       !st.joker?null:el("button",{class:"jk"+(used?" used":""),type:"button",disabled:used,onclick:joker},el("i"),el("span",null,used?"Joker gezogen":"Joker: Veto",el("small",{text:used?"Du hast deinen Joker verbraucht.":"Stoppt das Thema sofort. Nur einmal pro Person."}))),
       st.veto?el("div",{class:"vcard",style:"border:3px solid #111;text-align:center"},el("b",{text:"Veto! Ein Joker wurde gezogen."})):null,
-      el("div",{class:"scale phone-scale"},el("div",{class:"scale-bar"}),el("div",{class:"scale-mark",style:`left:${(+st.pos||0)*100}%`})),
-      el("div",{class:"muted",style:"text-align:center;font-size:.85rem;margin-top:-4px",text:"So steht die Runde gerade"}),
       el("p",{class:"muted",style:"margin:0",text:"Anonym: Am Beamer sieht man nur die Ampel, keine Namen. Du stehst automatisch auf Grün und kannst jederzeit auf Gelb oder Rot umschalten."}));
     body.replaceChildren(...kids.filter(Boolean));tick();
   }
