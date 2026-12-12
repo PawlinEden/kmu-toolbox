@@ -530,7 +530,7 @@ function joinUrl(code,b){const u=new URL(location.href);u.search="";u.hash="";u.
 /* ================== Beamer ================== */
 function startHost(){
   let V=store.get("tm:veto")||{};
-  V={on:!!V.on,code:V.code||null,broker:V.broker|0,people:Math.max(0,V.people|0),veto:V.veto||null,jokers:V.jokers||{},joker:!!V.joker,round:V.round|0||1,votes:{}};
+  V={on:!!V.on,code:V.code||null,broker:V.broker|0,people:Math.max(0,V.people|0),veto:V.joker&&V.veto||null,jokers:V.jokers||{},joker:!!V.joker,round:V.round|0||1,votes:{}};
   let conn=null,pubTimer=null;
   const save=()=>store.set("tm:veto",{...V,votes:{}});
   function alive(){const now=Date.now(),out=[];for(const[pid,v]of Object.entries(V.votes))if(now-v.ts<ALIVE)out.push(v);return out;}
