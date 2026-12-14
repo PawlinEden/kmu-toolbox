@@ -166,7 +166,7 @@ body.full .h-bar:hover{opacity:1}
         <form class="row" id="joinForm"><input class="field code-field" id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off" aria-label="Code"><button class="btn" type="submit">Los</button></form>
       </div>
     </div>
-    <p><a class="btn ghost small" href="../index.html" id="homeLink">⌂ Zur Startseite</a></p>
+    <p><a class="btn ghost small" href="index.html" id="homeLink">⌂ Zur Startseite</a></p>
   </div>
   <footer>Projektmodul III · Netzwerk Großbeerenstraße. Es werden keine Namen abgefragt. Die Fragen liegen auf einem öffentlichen Live-Server ohne Zugriffsschutz, bitte keine vertraulichen Inhalte eingeben.</footer>
 </section>
@@ -196,7 +196,7 @@ body.full .h-bar:hover{opacity:1}
     <button class="btn ghost small" id="hCopy" type="button">Als Text kopieren</button>
     <button class="btn ghost small" id="hMore" type="button">Sicherung</button>
     <button class="btn ghost small" id="hFull" type="button">Vollbild</button>
-    <a class="btn ghost small" href="../index.html" id="hHome">⌂ Start</a>
+    <a class="btn ghost small" href="index.html" id="hHome">⌂ Start</a>
   </div>
 </section>
 
@@ -298,7 +298,7 @@ function boot(){
 }
 function showStart(){
   $("start").hidden=false;
-  if(LOCAL)$("homeLink").href="../index.html?local=1";
+  if(LOCAL)$("homeLink").href="index.html?local=1";
   const last=store.get("aw2:lastHost");
   if(last&&last.code){$("resume").hidden=false;$("resumeLink").textContent=(last.title||"Agenda")+" ("+last.code+")";$("resumeLink").href=url("m",last.code);}
   $("btnNew").onclick=()=>{const code=rid(5),title=clean($("newTitle").value,80)||"Nächste Sitzung";store.set("aw2:host:"+code,{title,created:Date.now(),rankings:{}});store.set("aw2:newMeta:"+code,{title});location.href=url("m",code);};
@@ -315,7 +315,7 @@ function tally(list,rankings){
 /* ================== Moderation ================== */
 function startHost(code,brokerIdx){
   document.body.classList.add("host");$("host").hidden=false;
-  if(LOCAL)$("hHome").href="../index.html?local=1";
+  if(LOCAL)$("hHome").href="index.html?local=1";
   const hostKey="aw2:host:"+code;
   let H=store.get(hostKey)||{title:"Nächste Sitzung",rankings:{},created:Date.now()};H.rankings=H.rankings||{};
   const saveH=()=>store.set(hostKey,H);
