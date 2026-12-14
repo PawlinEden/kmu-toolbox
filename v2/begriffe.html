@@ -329,6 +329,7 @@ body.clean .h-bar:hover{opacity:1}
         <div class="timer-track" aria-hidden="true"><div class="timer-fill" id="hTimerFill"></div></div>
         <div class="timer-controls mp3">
           <button type="button" class="timer-btn play" id="timerToggle" title="Start / Pause" aria-label="Timer starten oder pausieren"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg></button>
+          <button type="button" class="timer-btn plus" id="timerMinus" title="Eine Minute weniger" aria-label="Eine Minute abziehen">−1</button>
           <button type="button" class="timer-btn plus" id="timerPlus" title="Eine Minute hinzufügen" aria-label="Eine Minute hinzufügen">+1</button>
           <button type="button" class="timer-btn" id="timerReset" title="Zurücksetzen" aria-label="Timer zurücksetzen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1-7.75 10h2.08A6 6 0 1 0 12 6v3L7.5 5 12 1z"/></svg></button>
         </div>
@@ -959,6 +960,10 @@ function startHost(code){
     const n=timerRemaining(S.timer);
     if(S.timer.endsAt&&n>0)setTimer({...S.timer,remaining:n,endsAt:null});
     else{const remaining=n||S.timer.duration;setTimer({...S.timer,remaining,endsAt:Date.now()+remaining*1000});}
+  };
+  $("timerMinus").onclick=()=>{
+    const n=timerRemaining(S.timer),sub=Math.min(60,n);if(!sub)return;
+    setTimer({...S.timer,remaining:n-sub,endsAt:S.timer.endsAt&&n>0?S.timer.endsAt-sub*1000:null});
   };
   $("timerPlus").onclick=()=>{
     const n=timerRemaining(S.timer),add=Math.min(60,5999-n);if(!add)return;
