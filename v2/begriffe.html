@@ -313,7 +313,7 @@ body.clean .h-bar:hover{opacity:1}
         </form>
       </div>
     </div>
-    <a class="backlink" href="../index.html">← Zur Übersicht</a>
+    <a class="backlink" href="index.html">← Zur Übersicht</a>
     <p class="foot muted">Projektmodul III · Netzwerk Großbeerenstraße. Es werden keine Namen abgefragt. Eingaben laufen über einen öffentlichen Live-Server ohne Zugriffsschutz. Bitte keine vertraulichen Inhalte eingeben.</p>
   </div>
 </section>
@@ -368,7 +368,7 @@ body.clean .h-bar:hover{opacity:1}
     <span class="status" id="hStatus"><i></i><span>verbinde…</span></span>
     <button class="btn ghost small" id="btnVisible" type="button">Wolke verbergen</button>
     <button class="btn ghost small" id="btnCopy" type="button">Als Text kopieren</button>
-    <a class="btn ghost small" href="../index.html" title="Zurück zur Startseite der KMU-Meeting-Tools" aria-label="Startseite">⌂ Start</a>
+    <a class="btn ghost small" href="index.html" title="Zurück zur Startseite der KMU-Meeting-Tools" aria-label="Startseite">⌂ Start</a>
     <button class="btn ghost small" id="btnSettings" type="button">Einstellungen</button>
     <button class="btn ghost small" id="btnFull" type="button">Vollbild</button>
   </footer>
@@ -554,7 +554,7 @@ function showStart(){
   $("btnNew").onclick = () => { location.href = hostUrl(rid(5)); };
   $("btnResume").onclick = (e) => { e.preventDefault(); location.href = hostUrl(last); };
   $("joinForm").onsubmit = (e) => { e.preventDefault(); const c = clean($("joinCode").value, 5).toUpperCase(); if (c.length === 5) location.href = joinUrl(c); else toast("Der Code hat 5 Zeichen."); };
-  if (LOCAL) document.querySelector(".backlink").href = "../index.html?local=1";
+  if (LOCAL) document.querySelector(".backlink").href = "index.html?local=1";
 }
 
 /* ================== Beamer ================== */
